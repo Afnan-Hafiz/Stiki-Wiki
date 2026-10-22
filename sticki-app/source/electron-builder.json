@@ -9,17 +9,12 @@
     "dist/**/*",
     "electron/**/*",
     "node_modules/**/*",
-    "public/**/*",
-    "installer/**/*"
+    "public/**/*"
   ],
   "extraResources": [
     {
       "from": "public",
       "to": "public"
-    },
-    {
-      "from": "installer",
-      "to": "installer"
     }
   ],
   "win": {

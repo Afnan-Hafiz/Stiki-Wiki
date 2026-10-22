@@ -1,7 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useEffect } from 'react';
 import { MainLayout } from './components/MainLayout';
-import { WelcomeScreen } from './components/WelcomeScreen';
 import { AllNotes } from './components/sections/AllNotes';
 import { DesktopView } from './components/sections/DesktopView';
 import { TasksView } from './components/sections/TasksView';
@@ -16,7 +15,6 @@ import { eventsApi } from './lib/electron';
 
 export default function App() {
   const loadNotes = useNotesStore((s) => s.loadNotes);
-  const isFirstRun = false; // TODO: check settings for first run
 
   useEffect(() => {
     loadNotes();
@@ -26,10 +24,6 @@ export default function App() {
     eventsApi.on('notes:updated', handler);
     return () => eventsApi.off('notes:updated', handler);
   }, [loadNotes]);
-
-  if (isFirstRun) {
-    return <WelcomeScreen onComplete={() => {}} />;
-  }
 
   return (
     <MainLayout>

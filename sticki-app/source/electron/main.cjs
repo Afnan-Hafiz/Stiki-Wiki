@@ -597,50 +597,7 @@ function registerShortcuts() {
 
 // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ App lifecycle Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
 
-// --- Installer wizard window ---
-let installerWindow = null;
 
-function createInstallerWindow() {
-  installerWindow = new BrowserWindow({
-    width: 640, height: 580, minWidth: 560, minHeight: 520,
-    frame: false, resizable: false, center: true, show: false,
-    backgroundColor: '#0f0d1a',
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
-      contextIsolation: true, nodeIntegration: false, sandbox: false,
-    },
-  });
-
-  const installerUrl = 'file://' + path.join(__dirname, '../installer/setup.html');
-  installerWindow.loadURL(installerUrl);
-  installerWindow.once('ready-to-show', () => {
-    installerWindow.show();
-    if (isDev) installerWindow.webContents.openDevTools({ mode: 'detach' });
-  });
-
-  const pollInterval = setInterval(() => {
-    try {
-      const completed = getSetting('installer_completed');
-      const cancelled = getSetting('installer_cancelled');
-      if (completed === 'true') {
-        clearInterval(pollInterval);
-        if (installerWindow && !installerWindow.isDestroyed()) { installerWindow.destroy(); installerWindow = null; }
-        launchMainApp();
-      } else if (cancelled === 'true') {
-        clearInterval(pollInterval);
-        setSetting('installer_cancelled', '');
-        app.quit();
-      }
-    } catch {}
-  }, 500);
-
-  installerWindow.on('closed', () => {
-    clearInterval(pollInterval);
-    installerWindow = null;
-    const completed = getSetting('installer_completed');
-    if (completed !== 'true') app.quit();
-  });
-}
 
 let _mainAppLaunched = false;
 async function launchMainApp() {
@@ -667,26 +624,7 @@ app.whenReady().then(async () => {
   await initDB();
   setupIPC();
 
-  const installerCompleted = getSetting('installer_completed');
-  if (!installerCompleted || installerCompleted !== 'true') {
-    console.log('[Installer] First run — showing setup wizard');
-    createInstallerWindow();
-  } else {
-    createMainWindow();
-    createTray();
-    registerShortcuts();
-
-    const notes = getAllNotes();
-    for (const note of notes) {
-      if (note.placement && note.placement.is_visible !== 0 && !note.is_archived && !note.is_deleted) {
-        createNoteWindow(note);
-      }
-    }
-
-    screen.on('display-added', () => setTimeout(recoverAllNotePositions, 500));
-    screen.on('display-removed', () => setTimeout(recoverAllNotePositions, 500));
-    screen.on('display-metrics-changed', () => setTimeout(recoverAllNotePositions, 500));
-  }
+  await launchMainApp();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createMainWindow();

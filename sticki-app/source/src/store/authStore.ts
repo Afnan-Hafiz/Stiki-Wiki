@@ -8,7 +8,7 @@ interface AuthState {
   accessToken: string | null;
   settings: Partial<AppSettings>;
 
-  setUser: (user: User | null, accessToken?: string) => void;
+  setUser: (user: User | null, accessToken?: string | null) => void;
   updateSettings: (settings: Partial<AppSettings>) => void;
   logout: () => void;
 }
