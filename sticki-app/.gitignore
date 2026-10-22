@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+*.local
+release
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
