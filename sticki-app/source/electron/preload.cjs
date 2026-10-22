@@ -1,5 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+const listenersMap = new Map();
+
 // ─── Expose safe APIs to renderer ─────────────────────────────────────────────
 contextBridge.exposeInMainWorld('sticki', {
   // Notes
@@ -114,13 +116,25 @@ contextBridge.exposeInMainWorld('sticki', {
       'note:colorChanged',
       'sync:incoming',
     ];
-    if (allowed.includes(channel)) {
-      ipcRenderer.on(channel, (_, ...args) => callback(...args));
+    if (allowed.includes(channel) && typeof callback === 'function') {
+      const subscription = (_, ...args) => callback(...args);
+      if (!listenersMap.has(channel)) {
+        listenersMap.set(channel, new Map());
+      }
+      listenersMap.get(channel).set(callback, subscription);
+      ipcRenderer.on(channel, subscription);
     }
   },
 
   off: (channel, callback) => {
-    ipcRenderer.removeListener(channel, callback);
+    if (listenersMap.has(channel)) {
+      const channelListeners = listenersMap.get(channel);
+      const subscription = channelListeners.get(callback);
+      if (subscription) {
+        ipcRenderer.removeListener(channel, subscription);
+        channelListeners.delete(callback);
+      }
+    }
   },
 
   // Get URL params (for note windows)

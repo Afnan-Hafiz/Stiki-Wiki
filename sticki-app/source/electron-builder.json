@@ -1,0 +1,52 @@
+{
+  "appId": "com.afnan.stiki-wiki",
+  "productName": "Stiki-Wiki",
+  "copyright": "Copyright © 2024 Afnan Hafiz",
+  "directories": {
+    "output": "release/${version}"
+  },
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "node_modules/**/*",
+    "public/**/*",
+    "installer/**/*"
+  ],
+  "extraResources": [
+    {
+      "from": "public",
+      "to": "public"
+    },
+    {
+      "from": "installer",
+      "to": "installer"
+    }
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      }
+    ],
+    "artifactName": "Stiki-Wiki-Setup-${version}.exe",
+    "signAndEditExecutable": false
+  },
+  "mac": {
+    "target": ["dmg"],
+    "category": "public.app-category.productivity"
+  },
+  "linux": {
+    "target": ["AppImage", "deb"],
+    "category": "Office"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Stiki-Wiki",
+    "artifactName": "Stiki-Wiki-Setup-${version}.exe"
+  }
+}

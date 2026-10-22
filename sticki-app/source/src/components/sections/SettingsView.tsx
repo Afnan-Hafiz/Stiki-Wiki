@@ -145,7 +145,7 @@ export function SettingsView() {
               </Section>
 
               <Section title="Desktop Notes">
-                <SettingRow label="Auto-start with system" desc="Launch StickIt when you log in">
+                <SettingRow label="Auto-start with system" desc="Launch Stiki-Wiki when you log in">
                   <Toggle
                     value={localSettings.auto_start === 'true'}
                     onChange={(v) => handleSettingChange('auto_start', String(v))}
@@ -336,14 +336,25 @@ export function SettingsView() {
           )}
 
           {activeTab === 'about' && (
-            <Section title="About StickIt">
+            <Section title="About Stiki-Wiki">
               <div className="glass rounded-2xl p-6 text-center">
-                <div className="text-5xl mb-3">📝</div>
-                <h2 className="text-xl font-display font-bold gradient-text mb-1">StickIt</h2>
+                <div className="text-5xl mb-3">📌</div>
+                <h2 className="text-xl font-display font-bold gradient-text mb-1">Stiki-Wiki</h2>
                 <p className="text-muted text-sm mb-4">Desktop Collaborative Sticky Notes</p>
                 <p className="text-xs text-muted">Version 1.0.0</p>
                 <p className="text-xs text-muted">Electron + React + TypeScript + NeonDB</p>
-                <p className="text-xs text-muted mt-3">Built with ❤️ for productivity</p>
+                <p className="text-xs text-muted mt-3">Built with ❤️ by Afnan Hafiz</p>
+                <div className="mt-4 flex items-center justify-center gap-4">
+                  <a
+                    className="text-xs text-primary hover:underline cursor-pointer"
+                    onClick={() => (window as any).sticki?.shell?.openExternal('https://github.com/Afnan-Hafiz')}
+                  >GitHub: Afnan-Hafiz</a>
+                  <span className="text-muted">·</span>
+                  <a
+                    className="text-xs text-primary hover:underline cursor-pointer"
+                    onClick={() => (window as any).sticki?.shell?.openExternal('mailto:afnan1075@gmail.com')}
+                  >afnan1075@gmail.com</a>
+                </div>
               </div>
             </Section>
           )}

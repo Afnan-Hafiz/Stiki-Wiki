@@ -18,7 +18,7 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
         <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-note-yellow to-note-peach shadow-note flex items-center justify-center text-5xl mb-4 mx-auto animate-float">
           📝
         </div>
-        <h1 className="text-5xl font-display font-bold gradient-text mb-2">StickIt</h1>
+        <h1 className="text-5xl font-display font-bold gradient-text mb-2">Stiki-Wiki</h1>
         <p className="text-muted text-lg">Your digital desktop, beautifully organized</p>
       </motion.div>
 

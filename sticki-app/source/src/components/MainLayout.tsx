@@ -41,7 +41,7 @@ function TitleBar() {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <span className="text-sm font-display font-semibold gradient-text">StickIt</span>
+        <span className="text-sm font-display font-semibold gradient-text">Stiki-Wiki</span>
         <span className="text-xs text-muted">✨</span>
       </div>
       <div className="w-16" />
@@ -68,19 +68,25 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
   const location = useLocation();
   const { user } = useAuthStore();
   const notes = useNotesStore((s) => s.notes);
+  const addNote = useNotesStore((s) => s.addNote);
+  const loadNotes = useNotesStore((s) => s.loadNotes);
 
-  const noteCount = notes.filter(n => !n.is_archived && !n.is_deleted).length;
+  const activeNotes = notes.filter(n => !n.is_archived && !n.is_deleted);
+  const noteCount = activeNotes.length;
+  const desktopCount = activeNotes.filter(n => n.placement?.is_visible !== 0).length;
 
   const handleNewNote = useCallback(async () => {
     try {
       const note = await notesApi.create({});
       if (note) {
-        toast.success('Note created!');
+        addNote(note);
+        await loadNotes();
+        toast.success('Note placed on your desktop!');
       }
     } catch (err) {
       toast.error('Failed to create note');
     }
-  }, []);
+  }, [addNote, loadNotes]);
 
   const handleShowAll = () => notesApi.showAll().then(() => toast.success('All notes visible'));
   const handleHideAll = () => notesApi.hideAll().then(() => toast.success('All notes hidden'));
@@ -128,6 +134,9 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
               )}
               {!collapsed && label === 'All Notes' && noteCount > 0 && (
                 <span className="badge bg-white/10 text-muted text-xs">{noteCount}</span>
+              )}
+              {!collapsed && label === 'My Desktop' && desktopCount > 0 && (
+                <span className="badge bg-white/10 text-muted text-xs">{desktopCount}</span>
               )}
             </button>
           );
