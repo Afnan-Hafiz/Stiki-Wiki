@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { TitleBar } from './TitleBar';
 
 interface Props {
   children: React.ReactNode;
@@ -39,7 +40,9 @@ export class ErrorBoundary extends React.Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen w-full flex items-center justify-center p-6 bg-[#0A0A0A] text-white select-none">
+        <div className="flex flex-col h-screen w-full bg-[#0A0A0A] text-white select-none overflow-hidden">
+          <TitleBar title="Stiki-Wiki" subtitle="System Recovery" />
+          <div className="flex-1 flex items-center justify-center p-6 overflow-auto">
           <div className="max-w-md w-full bg-[#121212] border border-[#27272A] rounded-2xl p-8 shadow-card text-center space-y-4">
             <div className="w-12 h-12 rounded-xl bg-red-950/40 border border-red-800/60 text-red-400 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
@@ -73,8 +76,9 @@ export class ErrorBoundary extends React.Component<Props, State> {
             </div>
           </div>
         </div>
-      );
-    }
+      </div>
+    );
+  }
 
     return this.props.children;
   }

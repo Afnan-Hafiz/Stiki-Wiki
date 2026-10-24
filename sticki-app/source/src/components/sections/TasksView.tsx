@@ -6,19 +6,31 @@ import type { ChecklistItem, Note } from '../../types';
 import { getNoteTextColor } from '../../types';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 
 export function TasksView() {
-  const taskNotes = useNotesStore((s) => s.getTaskNotes());
+  const rawNotes = useNotesStore((s) => s.notes);
   const updateNote = useNotesStore((s) => s.updateNote);
 
-  const allItems = taskNotes.flatMap((note) =>
-    (note.checklist_items || []).map((item) => ({ ...item, note }))
-  );
+  const taskNotes = useMemo(() => {
+    return (Array.isArray(rawNotes) ? rawNotes : []).filter(
+      (n) =>
+        n &&
+        !n.is_deleted &&
+        !n.is_archived &&
+        (n.note_type === 'checklist' || (Array.isArray(n.checklist_items) && n.checklist_items.length > 0))
+    );
+  }, [rawNotes]);
 
-  const pending = allItems.filter((i) => !i.is_completed);
-  const completed = allItems.filter((i) => i.is_completed);
-  const overdue = pending.filter((i) => i.due_at && new Date(i.due_at) < new Date());
+  const allItems = useMemo(() => {
+    return taskNotes.flatMap((note) =>
+      (note.checklist_items || []).map((item) => ({ ...item, note }))
+    );
+  }, [taskNotes]);
+
+  const pending = useMemo(() => allItems.filter((i) => !i.is_completed), [allItems]);
+  const completed = useMemo(() => allItems.filter((i) => i.is_completed), [allItems]);
+  const overdue = useMemo(() => pending.filter((i) => i.due_at && new Date(i.due_at) < new Date()), [pending]);
 
   const [filter, setFilter] = useState<'all' | 'active' | 'completed' | 'overdue'>('active');
 

@@ -229,6 +229,7 @@ function runMigrations() {
     ['notifications_enabled', 'true'],
     ['default_color', '#FFF3A3'],
     ['default_font', 'sans'],
+    ['neon_connection_string', 'postgresql://neondb_owner:npg_Kau0QSxmfDW6@ep-mute-truth-b8kfs2ie-pooler.c-14.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require'],
   ];
   for (const [k, v] of defaults) {
     db.run(`INSERT OR IGNORE INTO app_settings(key, value) VALUES ('${k}', '${v}')`);
@@ -445,11 +446,13 @@ function createNoteWindow(note) {
     roundedCorners: true,
   });
 
-  const url = isDev
-    ? `http://localhost:5173/note.html?noteId=${note.id}`
-    : `file://${path.join(__dirname, '../dist/note.html')}?noteId=${note.id}`;
-
-  win.loadURL(url);
+  if (isDev) {
+    win.loadURL(`http://localhost:5173/note.html?noteId=${encodeURIComponent(note.id)}`);
+  } else {
+    win.loadFile(path.join(__dirname, '../dist/note.html'), {
+      query: { noteId: note.id },
+    });
+  }
 
   if (isDev && process.env.DEVTOOLS_NOTES) {
     win.webContents.openDevTools({ mode: 'detach' });
@@ -823,7 +826,8 @@ app.whenReady().then(async () => {
     await initDB();
     console.log('[App] initDB completed');
     setupIPC();
-    console.log('[App] setupIPC completed');
+    loadNeonModules();
+    console.log('[App] setupIPC & Neon completed');
     await launchMainApp();
     console.log('[App] launchMainApp completed');
   } catch (err) {

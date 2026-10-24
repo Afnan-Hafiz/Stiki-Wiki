@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Note, NavSection } from '../types';
 import { notesApi } from '../lib/electron';
 
-export type SortOption = 'updated' | 'created' | 'title' | 'color';
+export type SortOption = 'updated' | 'created' | 'title' | 'alpha-desc' | 'urgency' | 'color' | 'type';
 export type ViewMode = 'canvas' | 'grid' | 'list';
 
 interface NotesState {
@@ -183,8 +183,23 @@ export const useNotesStore = create<NotesState>((set, get) => ({
       if (sortBy === 'title') {
         return (a.title || '').localeCompare(b.title || '');
       }
+      if (sortBy === 'alpha-desc') {
+        return (b.title || '').localeCompare(a.title || '');
+      }
+      if (sortBy === 'urgency') {
+        const getUrgencyScore = (n: typeof a) => {
+          if (n.reminder_at) return new Date(n.reminder_at).getTime();
+          const firstIncompleteDue = n.checklist_items?.find((i) => !i.is_completed && i.due_at)?.due_at;
+          if (firstIncompleteDue) return new Date(firstIncompleteDue).getTime();
+          return Infinity;
+        };
+        return getUrgencyScore(a) - getUrgencyScore(b);
+      }
       if (sortBy === 'color') {
         return (a.color || '').localeCompare(b.color || '');
+      }
+      if (sortBy === 'type') {
+        return (a.note_type || '').localeCompare(b.note_type || '');
       }
       return 0;
     });

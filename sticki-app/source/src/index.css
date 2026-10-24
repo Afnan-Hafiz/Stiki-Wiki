@@ -17,6 +17,9 @@
     --border-subtle: #27272A;
     --border-strong: #3F3F46;
     --bg-page: #0A0A0A;
+    --bg-sidebar: #0E0E0E;
+    --bg-header: #111111;
+    --bg-card: #141414;
     --text-main: #F4F4F5;
   }
 
@@ -29,8 +32,16 @@
     --color-muted: 100 116 139;
     --border-subtle: #E4E4E7;
     --border-strong: #D4D4D8;
-    --bg-page: #FAFAFA;
+    --bg-page: #F8F9FA;
+    --bg-sidebar: #FFFFFF;
+    --bg-header: #FFFFFF;
+    --bg-card: #FFFFFF;
     --text-main: #09090B;
+  }
+
+  html.light body {
+    background-color: #F8F9FA;
+    color: #09090B;
   }
 
   * {
@@ -247,6 +258,47 @@
       rgba(180, 145, 30, 0.2) 24px
     );
   }
+
+  /* Light mode component rules */
+  html.light .nav-item {
+    @apply text-zinc-600 hover:text-black hover:bg-black/5;
+  }
+
+  html.light .nav-item.active {
+    background-color: rgba(255, 229, 0, 0.2);
+    @apply text-black font-bold;
+  }
+
+  html.light .nav-section-title {
+    @apply text-zinc-400;
+  }
+
+  html.light .btn-ghost {
+    @apply bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border-zinc-200 hover:border-zinc-300;
+  }
+}
+
+/* ─── Light mode app layout rules (outside @layer components) ──────────────── */
+html.light .app-background {
+  background-color: #F8F9FA !important;
+  color: #09090B !important;
+}
+
+html.light aside {
+  background-color: #FFFFFF !important;
+  border-color: #E4E4E7 !important;
+  color: #09090B !important;
+}
+
+html.light header {
+  background-color: #FFFFFF !important;
+  border-color: #E4E4E7 !important;
+  color: #09090B !important;
+}
+
+html.light main {
+  background-color: #F8F9FA !important;
+  color: #09090B !important;
 }
 
 /* ─── Drawing canvas ───────────────────────────────────────────────────────── */

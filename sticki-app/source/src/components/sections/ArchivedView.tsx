@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Archive, RotateCcw, Trash2 } from 'lucide-react';
 import { useNotesStore } from '../../store/notesStore';
@@ -6,8 +7,14 @@ import { notesApi } from '../../lib/electron';
 import toast from 'react-hot-toast';
 
 export function ArchivedView() {
-  const archivedNotes = useNotesStore((s) => s.getArchivedNotes());
+  const rawNotes = useNotesStore((s) => s.notes);
   const removeNote = useNotesStore((s) => s.removeNote);
+
+  const archivedNotes = useMemo(() => {
+    return (Array.isArray(rawNotes) ? rawNotes : []).filter(
+      (n) => n && n.is_archived && !n.is_deleted
+    );
+  }, [rawNotes]);
 
   const handleDeleteAll = async () => {
     if (!confirm(`Permanently delete ${archivedNotes.length} archived notes?`)) return;

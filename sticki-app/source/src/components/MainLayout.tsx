@@ -5,14 +5,14 @@ import {
   Monitor, StickyNote, Users, Share2, Send, CheckSquare,
   UserPlus, Archive, Settings, Search, Plus, ChevronLeft,
   ChevronRight, LogIn, Bell, Trash2, Sun, Moon, Laptop,
-  CheckCircle2, LogOut, Palette, ArrowUpDown, Sparkles
+  CheckCircle2, LogOut, ArrowUpDown, Sparkles, PenTool, ChevronDown
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useNotesStore } from '../store/notesStore';
 import { useAuthStore } from '../store/authStore';
-import { notesApi } from '../lib/electron';
+import { notesApi, noteWindowApi } from '../lib/electron';
 import toast from 'react-hot-toast';
-import type { NavSection } from '../types';
+import type { NavSection, NoteType } from '../types';
 import { NOTE_COLORS } from '../types';
 import { TitleBar } from './TitleBar';
 
@@ -62,13 +62,29 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
   const reminderCount = activeNotes.filter((n) => !!n?.reminder_at).length;
   const trashCount = trashNotes.length;
 
-  const handleNewNote = useCallback(async () => {
+  const [showTypeMenu, setShowTypeMenu] = useState(false);
+  const typeMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (typeMenuRef.current && !typeMenuRef.current.contains(e.target as Node)) {
+        setShowTypeMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleNewNote = useCallback(async (type: NoteType = 'text') => {
+    setShowTypeMenu(false);
     try {
-      const note = await notesApi.create({});
+      const note = await notesApi.create({ note_type: type });
       if (note) {
         addNote(note);
+        await noteWindowApi.show(note.id);
         await loadNotes();
-        toast.success('Note placed on your desktop!');
+        const typeLabel = type === 'checklist' ? 'Checklist' : type === 'drawing' ? 'Sketch note' : 'Sticky note';
+        toast.success(`${typeLabel} placed on your desktop!`);
       }
     } catch {
       toast.error('Failed to create note');
@@ -126,21 +142,67 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
     >
       {/* ─── Top "+ New Note" action ───────────────────────────────────── */}
-      <div className={clsx('p-3 flex-shrink-0', collapsed ? 'flex justify-center' : '')}>
-        <motion.button
-          className={clsx(
-            'w-full flex items-center gap-2 font-bold bg-[#FFE500] hover:bg-[#F2D900] active:scale-[0.98] text-black shadow-sm transition-all',
-            collapsed ? 'w-10 h-10 p-0 justify-center rounded-xl' : 'py-2 px-3.5 rounded-xl text-xs'
+      <div className={clsx('p-3 flex-shrink-0 relative', collapsed ? 'flex justify-center' : '')} ref={typeMenuRef}>
+        <div className={clsx('flex items-center rounded-xl overflow-hidden shadow-sm bg-[#FFE500]', collapsed ? 'w-10 h-10 justify-center' : 'w-full')}>
+          <motion.button
+            className={clsx(
+              'flex items-center gap-2 font-bold bg-[#FFE500] hover:bg-[#F2D900] active:scale-[0.98] text-black transition-all',
+              collapsed ? 'w-10 h-10 justify-center p-0' : 'flex-1 py-2 px-3 text-xs'
+            )}
+            onClick={() => handleNewNote('text')}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            aria-label="Create new note"
+            title="Create New Sticky Note (Ctrl+Shift+N)"
+          >
+            <Plus className="w-4 h-4 flex-shrink-0 text-black stroke-[2.5]" />
+            {!collapsed && <span>New Note</span>}
+          </motion.button>
+          {!collapsed && (
+            <button
+              onClick={() => setShowTypeMenu(!showTypeMenu)}
+              className="px-2 py-2 hover:bg-black/10 text-black transition-colors border-l border-black/10"
+              title="Choose Note Type"
+            >
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
           )}
-          onClick={handleNewNote}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          aria-label="Create new note"
-          title="Create New Sticky Note (Ctrl+Shift+N)"
-        >
-          <Plus className="w-4 h-4 flex-shrink-0 text-black stroke-[2.5]" />
-          {!collapsed && <span>New Note</span>}
-        </motion.button>
+        </div>
+
+        {showTypeMenu && (
+          <div className="absolute left-3 right-3 top-14 z-50 p-1.5 bg-[#181818] border border-[#27272A] rounded-xl shadow-2xl text-xs space-y-1">
+            <button
+              onClick={() => handleNewNote('text')}
+              className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zinc-200 hover:bg-white/10 transition-colors"
+            >
+              <StickyNote className="w-3.5 h-3.5 text-[#FFE500]" />
+              <div>
+                <div className="font-semibold text-white">Text Note</div>
+                <div className="text-[10px] text-zinc-400">Jot thoughts</div>
+              </div>
+            </button>
+            <button
+              onClick={() => handleNewNote('checklist')}
+              className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zinc-200 hover:bg-white/10 transition-colors"
+            >
+              <CheckSquare className="w-3.5 h-3.5 text-emerald-400" />
+              <div>
+                <div className="font-semibold text-white">Checklist</div>
+                <div className="text-[10px] text-zinc-400">To-do checkmarks</div>
+              </div>
+            </button>
+            <button
+              onClick={() => handleNewNote('drawing')}
+              className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zinc-200 hover:bg-white/10 transition-colors"
+            >
+              <PenTool className="w-3.5 h-3.5 text-purple-400" />
+              <div>
+                <div className="font-semibold text-white">Sketch / Drawing</div>
+                <div className="text-[10px] text-zinc-400">Doodle canvas</div>
+              </div>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ─── Navigation Groups ────────────────────────────────────────── */}
@@ -245,23 +307,38 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
 function TopBar() {
   const {
     searchQuery, setSearchQuery,
-    filterColor, setFilterColor,
     sortBy, setSortBy
   } = useNotesStore();
   const { user, settings, updateSettings, logout } = useAuthStore();
-  const [showColorMenu, setShowColorMenu] = useState(false);
   const [showSortMenu, setShowSortMenu] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const colorMenuRef = useRef<HTMLDivElement>(null);
+  const sortMenuRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
-  // Toggle Theme
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (sortMenuRef.current && !sortMenuRef.current.contains(e.target as Node)) {
+        setShowSortMenu(false);
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setShowUserMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Toggle Theme (Day / Night Mode)
   const toggleTheme = () => {
-    const currentTheme = settings?.theme || 'dark';
+    const currentTheme = settings?.theme === 'light' ? 'light' : 'dark';
     const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
     updateSettings({ theme: nextTheme });
     document.documentElement.classList.remove('dark', 'light');
     document.documentElement.classList.add(nextTheme);
+    try {
+      localStorage.setItem('stiki_theme', nextTheme);
+    } catch {}
+    toast.success(`Switched to ${nextTheme === 'dark' ? 'Night (Dark)' : 'Day (Light)'} Mode`);
   };
 
   return (
@@ -280,64 +357,41 @@ function TopBar() {
         </div>
       </div>
 
-      {/* Right: Filters & Controls */}
+      {/* Right: Sort & Controls */}
       <div className="flex items-center gap-2 flex-shrink-0">
-        {/* Color filter */}
-        <div className="relative" ref={colorMenuRef}>
-          <button
-            onClick={() => setShowColorMenu(!showColorMenu)}
-            title="Filter by Color"
-            className={clsx(
-              'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-all',
-              filterColor ? 'border-[#FFE500] bg-[#FFE500]/10 text-white' : 'border-[#27272A] text-zinc-400 hover:text-white hover:bg-white/5'
-            )}
-          >
-            <Palette className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{filterColor ? 'Color Filter' : 'Colors'}</span>
-          </button>
-          {showColorMenu && (
-            <div className="absolute right-0 top-9 z-50 p-2.5 bg-[#181818] border border-[#27272A] rounded-2xl shadow-2xl flex flex-wrap gap-1.5 w-48">
-              <button
-                onClick={() => { setFilterColor(null); setShowColorMenu(false); }}
-                className={clsx('w-full text-left text-xs px-2 py-1.5 rounded-lg hover:bg-white/10 text-zinc-300', !filterColor && 'font-bold text-[#FFE500]')}
-              >
-                All Colors
-              </button>
-              {NOTE_COLORS.map((c) => (
-                <button
-                  key={c.value}
-                  onClick={() => { setFilterColor(c.value); setShowColorMenu(false); }}
-                  className="w-7 h-7 rounded-lg border border-black/20 hover:scale-110 transition-transform shadow-sm"
-                  style={{ backgroundColor: c.value }}
-                  title={c.label}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Sort order */}
-        <div className="relative">
+        {/* Sort dropdown */}
+        <div className="relative" ref={sortMenuRef}>
           <button
             onClick={() => setShowSortMenu(!showSortMenu)}
             title="Sort Notes"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#27272A] text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#27272A] text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/5 transition-all shadow-sm"
           >
-            <ArrowUpDown className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline capitalize">{sortBy}</span>
+            <ArrowUpDown className="w-3.5 h-3.5 text-[#FFE500]" />
+            <span>Sort</span>
           </button>
           {showSortMenu && (
-            <div className="absolute right-0 top-9 z-50 p-1.5 bg-[#181818] border border-[#27272A] rounded-xl shadow-2xl w-40 text-xs space-y-0.5">
-              {(['updated', 'created', 'title', 'color'] as const).map((opt) => (
+            <div className="absolute right-0 top-10 z-50 p-1.5 bg-[#181818] border border-[#27272A] rounded-2xl shadow-2xl w-48 text-xs space-y-1">
+              {[
+                { id: 'updated', label: 'Recently Edited', icon: '🕒' },
+                { id: 'created', label: 'Creation Date', icon: '📅' },
+                { id: 'urgency', label: 'Urgency / Due Date', icon: '⚡' },
+                { id: 'title', label: 'Alphabetical (A → Z)', icon: '🔤' },
+                { id: 'alpha-desc', label: 'Alphabetical (Z → A)', icon: '🔡' },
+                { id: 'color', label: 'Color Grouping', icon: '🎨' },
+                { id: 'type', label: 'Note Type', icon: '📌' },
+              ].map((opt) => (
                 <button
-                  key={opt}
-                  onClick={() => { setSortBy(opt); setShowSortMenu(false); }}
+                  key={opt.id}
+                  onClick={() => { setSortBy(opt.id as any); setShowSortMenu(false); }}
                   className={clsx(
-                    'w-full text-left px-2 py-1.5 rounded-lg hover:bg-white/10 capitalize transition-colors',
-                    sortBy === opt ? 'text-[#FFE500] font-bold' : 'text-zinc-300'
+                    'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors',
+                    sortBy === opt.id
+                      ? 'bg-[#FFE500]/15 text-[#FFE500] font-bold'
+                      : 'text-zinc-300 hover:bg-white/10'
                   )}
                 >
-                  {opt === 'updated' ? 'Recently Edited' : opt === 'created' ? 'Creation Date' : opt}
+                  <span className="text-sm">{opt.icon}</span>
+                  <span className="flex-1 truncate">{opt.label}</span>
                 </button>
               ))}
             </div>
@@ -347,7 +401,7 @@ function TopBar() {
         {/* Theme toggle */}
         <button
           onClick={toggleTheme}
-          title={`Switch to ${settings?.theme === 'light' ? 'Dark' : 'Light'} Mode`}
+          title={`Switch to ${settings?.theme === 'light' ? 'Night (Dark)' : 'Day (Light)'} Mode`}
           className="w-8 h-8 rounded-xl border border-[#27272A] flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
         >
           {settings?.theme === 'light' ? <Moon className="w-4 h-4 text-amber-300" /> : <Sun className="w-4 h-4 text-amber-400" />}

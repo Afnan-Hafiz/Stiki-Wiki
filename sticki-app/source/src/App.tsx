@@ -20,10 +20,16 @@ import { useAuthStore } from './store/authStore';
 import { eventsApi, notificationApi } from './lib/electron';
 
 export default function App() {
-  const { user, isGuest } = useAuthStore();
+  const { user, isGuest, settings } = useAuthStore();
   const loadNotes = useNotesStore((s) => s.loadNotes);
   const loadTrash = useNotesStore((s) => s.loadTrash);
   const notes = useNotesStore((s) => s.notes);
+
+  useEffect(() => {
+    const theme = settings?.theme === 'light' ? 'light' : 'dark';
+    document.documentElement.classList.remove('dark', 'light');
+    document.documentElement.classList.add(theme);
+  }, [settings?.theme]);
 
   useEffect(() => {
     loadNotes();

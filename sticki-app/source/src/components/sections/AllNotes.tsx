@@ -1,20 +1,97 @@
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, StickyNote, Calendar, Tag, ExternalLink, Archive, Trash2, Clock, CheckSquare } from 'lucide-react';
+import { Plus, StickyNote, Calendar, Tag, ExternalLink, Archive, Trash2, Clock, CheckSquare, PenTool, ChevronDown } from 'lucide-react';
 import { useNotesStore } from '../../store/notesStore';
 import { NoteCard } from '../NoteCard';
 import { notesApi, noteWindowApi } from '../../lib/electron';
 import toast from 'react-hot-toast';
-import type { Note } from '../../types';
+import type { Note, NoteType } from '../../types';
 
 export function AllNotes() {
   const { addNote, removeNote, updateNote, viewMode } = useNotesStore();
-  const filteredNotes = useNotesStore((s) => s.getFilteredNotes());
+  const rawNotes = useNotesStore((s) => s.notes);
+  const searchQuery = useNotesStore((s) => s.searchQuery);
+  const filterTag = useNotesStore((s) => s.filterTag);
+  const sortBy = useNotesStore((s) => s.sortBy);
 
-  const handleCreateNote = async () => {
-    const note = await notesApi.create({});
-    if (note) {
-      addNote(note);
-      toast.success('Note created on your desktop!');
+  const [showTypeMenu, setShowTypeMenu] = useState(false);
+  const typeMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (typeMenuRef.current && !typeMenuRef.current.contains(e.target as Node)) {
+        setShowTypeMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const filteredNotes = useMemo(() => {
+    let list = (Array.isArray(rawNotes) ? rawNotes : []).filter((n) => n && !n.is_deleted && !n.is_archived);
+    if (filterTag) {
+      list = list.filter((n) => {
+        try {
+          const tags: string[] = JSON.parse(n.tags || '[]');
+          return tags.includes(filterTag);
+        } catch {
+          return false;
+        }
+      });
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter(
+        (n) =>
+          (n.title || '').toLowerCase().includes(q) ||
+          (n.content || '').toLowerCase().includes(q) ||
+          n.checklist_items?.some((i) => (i?.text || '').toLowerCase().includes(q))
+      );
+    }
+    return [...list].sort((a, b) => {
+      if (sortBy === 'updated') {
+        return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+      }
+      if (sortBy === 'created') {
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }
+      if (sortBy === 'title') {
+        return (a.title || '').localeCompare(b.title || '');
+      }
+      if (sortBy === 'alpha-desc') {
+        return (b.title || '').localeCompare(a.title || '');
+      }
+      if (sortBy === 'urgency') {
+        const getUrgencyScore = (n: typeof a) => {
+          if (n.reminder_at) return new Date(n.reminder_at).getTime();
+          const firstIncompleteDue = n.checklist_items?.find((i) => !i.is_completed && i.due_at)?.due_at;
+          if (firstIncompleteDue) return new Date(firstIncompleteDue).getTime();
+          return Infinity;
+        };
+        return getUrgencyScore(a) - getUrgencyScore(b);
+      }
+      if (sortBy === 'color') {
+        return (a.color || '').localeCompare(b.color || '');
+      }
+      if (sortBy === 'type') {
+        return (a.note_type || '').localeCompare(b.note_type || '');
+      }
+      return 0;
+    });
+  }, [rawNotes, searchQuery, filterTag, sortBy]);
+
+  const handleCreateNote = async (type: NoteType = 'text') => {
+    setShowTypeMenu(false);
+    try {
+      const note = await notesApi.create({ note_type: type });
+      if (note) {
+        addNote(note);
+        await noteWindowApi.show(note.id);
+        const typeLabel = type === 'checklist' ? 'Checklist' : type === 'drawing' ? 'Sketch note' : 'Sticky note';
+        toast.success(`${typeLabel} placed on your desktop!`);
+      }
+    } catch {
+      toast.error('Failed to create note');
     }
   };
 
@@ -44,10 +121,58 @@ export function AllNotes() {
             {filteredNotes.length} note{filteredNotes.length !== 1 ? 's' : ''}
           </p>
         </div>
-        <button className="btn-primary gap-2" onClick={handleCreateNote}>
-          <Plus className="w-4 h-4" />
-          New Note
-        </button>
+        
+        {/* New Note with Type Selector */}
+        <div className="relative" ref={typeMenuRef}>
+          <div className="flex items-center rounded-xl overflow-hidden shadow-sm">
+            <button className="btn-primary gap-2 rounded-r-none pr-3" onClick={() => handleCreateNote('text')}>
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              New Note
+            </button>
+            <button
+              className="bg-[#FFE500] hover:bg-[#F2D900] text-black px-2 py-2.5 border-l border-black/10 transition-colors"
+              onClick={() => setShowTypeMenu(!showTypeMenu)}
+              title="Select Note Type"
+            >
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {showTypeMenu && (
+            <div className="absolute right-0 top-11 z-50 p-1.5 bg-[#181818] border border-[#27272A] rounded-xl shadow-2xl w-48 text-xs space-y-1">
+              <button
+                onClick={() => handleCreateNote('text')}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-zinc-200 hover:bg-white/10 transition-colors"
+              >
+                <StickyNote className="w-4 h-4 text-[#FFE500]" />
+                <div>
+                  <div className="font-semibold text-white">Text Note</div>
+                  <div className="text-[10px] text-zinc-400">Jot thoughts & format text</div>
+                </div>
+              </button>
+              <button
+                onClick={() => handleCreateNote('checklist')}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-zinc-200 hover:bg-white/10 transition-colors"
+              >
+                <CheckSquare className="w-4 h-4 text-emerald-400" />
+                <div>
+                  <div className="font-semibold text-white">Checklist / Tasks</div>
+                  <div className="text-[10px] text-zinc-400">To-do list with checkmarks</div>
+                </div>
+              </button>
+              <button
+                onClick={() => handleCreateNote('drawing')}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-zinc-200 hover:bg-white/10 transition-colors"
+              >
+                <PenTool className="w-4 h-4 text-purple-400" />
+                <div>
+                  <div className="font-semibold text-white">Sketch / Drawing</div>
+                  <div className="text-[10px] text-zinc-400">Freehand doodle canvas</div>
+                </div>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {filteredNotes.length === 0 ? (

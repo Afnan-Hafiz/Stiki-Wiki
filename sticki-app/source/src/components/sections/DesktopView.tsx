@@ -1,9 +1,11 @@
+import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Monitor, Eye, EyeOff, LocateFixed, Plus, Sparkles, Layers } from 'lucide-react';
+import { Monitor, Eye, EyeOff, LocateFixed, Plus, Sparkles, Layers, ChevronDown, CheckSquare, PenTool, StickyNote } from 'lucide-react';
 import { useNotesStore } from '../../store/notesStore';
 import { NoteCard } from '../NoteCard';
 import { notesApi, noteWindowApi } from '../../lib/electron';
 import toast from 'react-hot-toast';
+import type { NoteType } from '../../types';
 
 export function DesktopView() {
   const rawNotes = useNotesStore((s) => s.notes);
@@ -34,12 +36,28 @@ export function DesktopView() {
   const visibleNotes = notes.filter((n) => n.placement?.is_visible !== 0);
   const hiddenNotes = notes.filter((n) => n.placement?.is_visible === 0);
 
-  const handleCreateNote = async () => {
+  const [showTypeMenu, setShowTypeMenu] = useState(false);
+  const typeMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (typeMenuRef.current && !typeMenuRef.current.contains(e.target as Node)) {
+        setShowTypeMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleCreateNote = async (type: NoteType = 'text') => {
+    setShowTypeMenu(false);
     try {
-      const note = await notesApi.create({});
+      const note = await notesApi.create({ note_type: type });
       if (note) {
         addNote(note);
-        toast.success('Note placed on your desktop!');
+        await noteWindowApi.show(note.id);
+        const typeLabel = type === 'checklist' ? 'Checklist' : type === 'drawing' ? 'Sketch note' : 'Sticky note';
+        toast.success(`${typeLabel} placed on your desktop!`);
       }
     } catch {
       toast.error('Failed to create note');
@@ -104,10 +122,56 @@ export function DesktopView() {
             <span>Hide all</span>
           </button>
           {notes.length > 0 && (
-            <button className="btn-primary gap-1.5 text-xs" onClick={handleCreateNote}>
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>New Note</span>
-            </button>
+            <div className="relative" ref={typeMenuRef}>
+              <div className="flex items-center rounded-xl overflow-hidden shadow-sm">
+                <button className="btn-primary gap-1.5 text-xs rounded-r-none pr-2.5" onClick={() => handleCreateNote('text')}>
+                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>New Note</span>
+                </button>
+                <button
+                  className="bg-[#FFE500] hover:bg-[#F2D900] text-black px-1.5 py-2 border-l border-black/10 transition-colors"
+                  onClick={() => setShowTypeMenu(!showTypeMenu)}
+                  title="Choose Note Type"
+                >
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {showTypeMenu && (
+                <div className="absolute right-0 top-10 z-50 p-1.5 bg-[#181818] border border-[#27272A] rounded-xl shadow-2xl w-48 text-xs space-y-1">
+                  <button
+                    onClick={() => handleCreateNote('text')}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-zinc-200 hover:bg-white/10 transition-colors"
+                  >
+                    <StickyNote className="w-4 h-4 text-[#FFE500]" />
+                    <div>
+                      <div className="font-semibold text-white">Text Note</div>
+                      <div className="text-[10px] text-zinc-400">Jot thoughts & format text</div>
+                    </div>
+                  </button>
+                  <button
+                    onClick={() => handleCreateNote('checklist')}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-zinc-200 hover:bg-white/10 transition-colors"
+                  >
+                    <CheckSquare className="w-4 h-4 text-emerald-400" />
+                    <div>
+                      <div className="font-semibold text-white">Checklist / Tasks</div>
+                      <div className="text-[10px] text-zinc-400">To-do list with checkmarks</div>
+                    </div>
+                  </button>
+                  <button
+                    onClick={() => handleCreateNote('drawing')}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-zinc-200 hover:bg-white/10 transition-colors"
+                  >
+                    <PenTool className="w-4 h-4 text-purple-400" />
+                    <div>
+                      <div className="font-semibold text-white">Sketch / Drawing</div>
+                      <div className="text-[10px] text-zinc-400">Freehand doodle canvas</div>
+                    </div>
+                  </button>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -118,29 +182,81 @@ export function DesktopView() {
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.2 }}
-          className="flex-1 flex flex-col items-center justify-center text-center py-16 px-4"
+          className="flex-1 flex flex-col items-center justify-center text-center py-12 px-4"
         >
-          <div className="w-20 h-20 rounded-3xl bg-[#141414] border border-[#27272A] flex items-center justify-center mb-5 shadow-2xl relative">
-            <Monitor className="w-10 h-10 text-zinc-500" />
-            <div className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-lg bg-[#FFE500] text-black font-bold flex items-center justify-center text-xs shadow-md">
+          <div className="w-16 h-16 rounded-2xl bg-[#141414] border border-[#27272A] flex items-center justify-center mb-4 shadow-xl relative">
+            <Monitor className="w-8 h-8 text-[#FFE500]" />
+            <div className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-md bg-[#FFE500] text-black font-bold flex items-center justify-center text-[10px] shadow-sm">
               📌
             </div>
           </div>
 
-          <h2 className="text-xl font-bold text-white mb-2">
+          <h2 className="text-xl font-bold text-white mb-1.5">
             Your desktop is clear
           </h2>
           <p className="text-zinc-400 text-xs mb-6 max-w-sm leading-relaxed">
-            Sticky notes stay right on your desktop wallpaper so your priorities, tasks, and quick thoughts are always within reach.
+            Choose what type of note you would like to place directly onto your desktop:
           </p>
 
-          <button
-            className="btn-primary gap-2 text-sm px-5 py-2.5 shadow-lg shadow-yellow-500/10"
-            onClick={handleCreateNote}
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>Place my first note</span>
-          </button>
+          {/* 3 Note Type Selection Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 max-w-xl w-full mb-6 text-left">
+            <motion.button
+              onClick={() => handleCreateNote('text')}
+              whileHover={{ scale: 1.03, y: -2 }}
+              whileTap={{ scale: 0.98 }}
+              className="p-4 rounded-2xl bg-[#181818] border border-[#27272A] hover:border-[#FFE500] transition-all flex flex-col gap-2 group shadow-sm"
+            >
+              <div className="w-9 h-9 rounded-xl bg-[#FFE500]/10 text-[#FFE500] flex items-center justify-center font-bold">
+                <StickyNote className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="font-bold text-sm text-white group-hover:text-[#FFE500] transition-colors">
+                  📝 Text Note
+                </div>
+                <p className="text-[11px] text-zinc-400 mt-0.5">
+                  Write notes, headings, and markdown thoughts.
+                </p>
+              </div>
+            </motion.button>
+
+            <motion.button
+              onClick={() => handleCreateNote('checklist')}
+              whileHover={{ scale: 1.03, y: -2 }}
+              whileTap={{ scale: 0.98 }}
+              className="p-4 rounded-2xl bg-[#181818] border border-[#27272A] hover:border-emerald-400 transition-all flex flex-col gap-2 group shadow-sm"
+            >
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold">
+                <CheckSquare className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="font-bold text-sm text-white group-hover:text-emerald-400 transition-colors">
+                  ☑️ Checklist
+                </div>
+                <p className="text-[11px] text-zinc-400 mt-0.5">
+                  Actionable to-do list with interactive checkmarks.
+                </p>
+              </div>
+            </motion.button>
+
+            <motion.button
+              onClick={() => handleCreateNote('drawing')}
+              whileHover={{ scale: 1.03, y: -2 }}
+              whileTap={{ scale: 0.98 }}
+              className="p-4 rounded-2xl bg-[#181818] border border-[#27272A] hover:border-purple-400 transition-all flex flex-col gap-2 group shadow-sm"
+            >
+              <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center font-bold">
+                <PenTool className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="font-bold text-sm text-white group-hover:text-purple-400 transition-colors">
+                  🎨 Drawing
+                </div>
+                <p className="text-[11px] text-zinc-400 mt-0.5">
+                  Freehand sketch canvas for doodles and diagrams.
+                </p>
+              </div>
+            </motion.button>
+          </div>
 
           <div className="mt-8 flex items-center gap-2 text-[11px] text-zinc-500 bg-[#141414] border border-[#27272A] px-3 py-1.5 rounded-full">
             <Sparkles className="w-3.5 h-3.5 text-[#FFE500]" />
