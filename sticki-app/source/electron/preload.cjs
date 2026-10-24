@@ -18,6 +18,11 @@ contextBridge.exposeInMainWorld('sticki', {
     hideAll: () => ipcRenderer.invoke('notes:hideAll'),
     recoverPositions: () => ipcRenderer.invoke('notes:recoverPositions'),
     share: (payload) => ipcRenderer.invoke('notes:share', payload),
+    getTrash: () => ipcRenderer.invoke('notes:getTrash'),
+    restore: (id) => ipcRenderer.invoke('notes:restore', id),
+    deletePermanently: (id) => ipcRenderer.invoke('notes:deletePermanently', id),
+    emptyTrash: () => ipcRenderer.invoke('notes:emptyTrash'),
+    purgeExpired: () => ipcRenderer.invoke('notes:purgeExpired'),
   },
 
   // Checklist
@@ -90,6 +95,10 @@ contextBridge.exposeInMainWorld('sticki', {
     signUp: (payload) => ipcRenderer.invoke('auth:signUp', payload),
     signIn: (payload) => ipcRenderer.invoke('auth:signIn', payload),
     verify: (token) => ipcRenderer.invoke('auth:verify', token),
+    requestPasswordReset: (email) => ipcRenderer.invoke('auth:requestPasswordReset', email),
+    resetPassword: (payload) => ipcRenderer.invoke('auth:resetPassword', payload),
+    googleSignIn: () => ipcRenderer.invoke('auth:googleSignIn'),
+    deleteAccount: (userId) => ipcRenderer.invoke('auth:deleteAccount', userId),
   },
 
   // Cloud sync

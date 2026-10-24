@@ -21,10 +21,12 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           position="bottom-right"
           toastOptions={{
             style: {
-              background: '#2D2A45',
-              color: '#fff',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: '12px',
+              background: '#181818',
+              color: '#F4F4F5',
+              border: '1px solid #27272A',
+              borderRadius: '10px',
+              fontSize: '13px',
+              fontWeight: 500,
             },
           }}
         />

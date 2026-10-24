@@ -21,6 +21,9 @@ CREATE TABLE IF NOT EXISTS public.users (
   password_hash TEXT NOT NULL,
   display_name TEXT NOT NULL DEFAULT '',
   avatar_url TEXT,
+  google_id TEXT,
+  reset_token TEXT,
+  reset_token_expires_at TIMESTAMPTZ,
   account_status TEXT NOT NULL DEFAULT 'active'
     CHECK (account_status IN ('active', 'suspended', 'deleted')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -69,8 +72,13 @@ CREATE TABLE IF NOT EXISTS public.notes (
     CHECK (note_type IN ('text', 'checklist', 'drawing', 'mixed')),
   color TEXT NOT NULL DEFAULT '#FFF3A3',
   drawing_data TEXT,
+  attachments TEXT DEFAULT '[]',
+  tags TEXT DEFAULT '[]',
+  font_family TEXT DEFAULT 'sans',
   is_archived BOOLEAN NOT NULL DEFAULT FALSE,
   is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+  deleted_at TIMESTAMPTZ,
+  reminder_at TIMESTAMPTZ,
   version INTEGER NOT NULL DEFAULT 1,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

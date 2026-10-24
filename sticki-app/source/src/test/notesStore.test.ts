@@ -26,7 +26,16 @@ function makeNote(overrides: Partial<Note> = {}): Note {
 
 describe('notesStore', () => {
   beforeEach(() => {
-    useNotesStore.setState({ notes: [], loading: false, searchQuery: '', activeSection: 'all-notes' });
+    useNotesStore.setState({
+      notes: [],
+      trashNotes: [],
+      loading: false,
+      searchQuery: '',
+      filterColor: null,
+      filterTag: null,
+      sortBy: 'updated',
+      activeSection: 'all-notes',
+    });
   });
 
   it('starts with empty notes', () => {
@@ -130,5 +139,58 @@ describe('notesStore', () => {
     expect(useNotesStore.getState().getFilteredNotes()).toHaveLength(1);
     useNotesStore.getState().setSearchQuery('');
     expect(useNotesStore.getState().getFilteredNotes()).toHaveLength(2);
+  });
+
+  it('moves note to trash on removeNote', () => {
+    const note = makeNote({ title: 'To Delete' });
+    useNotesStore.getState().addNote(note);
+    expect(useNotesStore.getState().notes).toHaveLength(1);
+    useNotesStore.getState().removeNote(note.id);
+    expect(useNotesStore.getState().notes).toHaveLength(0);
+    expect(useNotesStore.getState().trashNotes).toHaveLength(1);
+    expect(useNotesStore.getState().trashNotes[0].is_deleted).toBe(1);
+  });
+
+  it('filters notes by color', () => {
+    const yellowNote = makeNote({ title: 'Yellow Note', color: '#FFF3A3' });
+    const blueNote = makeNote({ title: 'Blue Note', color: '#C8E6FF' });
+    useNotesStore.getState().addNote(yellowNote);
+    useNotesStore.getState().addNote(blueNote);
+    useNotesStore.getState().setFilterColor('#C8E6FF');
+    const filtered = useNotesStore.getState().getFilteredNotes();
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0].title).toBe('Blue Note');
+  });
+
+  it('filters notes by tag', () => {
+    const tagged = makeNote({ title: 'Work', tags: JSON.stringify(['work', 'important']) });
+    const untagged = makeNote({ title: 'Personal', tags: JSON.stringify(['home']) });
+    useNotesStore.getState().addNote(tagged);
+    useNotesStore.getState().addNote(untagged);
+    useNotesStore.getState().setFilterTag('work');
+    const filtered = useNotesStore.getState().getFilteredNotes();
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0].title).toBe('Work');
+  });
+
+  it('retrieves notes with reminders', () => {
+    const withReminder = makeNote({ title: 'Doctor', reminder_at: new Date().toISOString() });
+    const withoutReminder = makeNote({ title: 'Idea', reminder_at: null });
+    useNotesStore.getState().addNote(withReminder);
+    useNotesStore.getState().addNote(withoutReminder);
+    const reminderNotes = useNotesStore.getState().getReminderNotes();
+    expect(reminderNotes).toHaveLength(1);
+    expect(reminderNotes[0].title).toBe('Doctor');
+  });
+
+  it('sorts notes by title', () => {
+    const noteZ = makeNote({ title: 'Zebra' });
+    const noteA = makeNote({ title: 'Apple' });
+    useNotesStore.getState().addNote(noteZ);
+    useNotesStore.getState().addNote(noteA);
+    useNotesStore.getState().setSortBy('title');
+    const filtered = useNotesStore.getState().getFilteredNotes();
+    expect(filtered[0].title).toBe('Apple');
+    expect(filtered[1].title).toBe('Zebra');
   });
 });

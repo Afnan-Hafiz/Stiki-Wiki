@@ -2,8 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NOTE_COLORS, getNoteTextColor } from '../types';
 
 describe('Note Types', () => {
-  it('should have 8 preset colors', () => {
-    expect(NOTE_COLORS).toHaveLength(8);
+  it('should have 12 preset colors including dark mode options', () => {
+    expect(NOTE_COLORS).toHaveLength(12);
+    expect(NOTE_COLORS.some((c) => c.isDark)).toBe(true);
   });
 
   it('should return dark text for light note colors', () => {

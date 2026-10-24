@@ -1,5 +1,5 @@
 /* ─── Google Fonts (must come before @tailwind) ────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Inter:wght@400;500;600;700;800&family=Kalam:wght@400;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -8,16 +8,33 @@
 /* ─── Base Styles ──────────────────────────────────────────────────────────── */
 @layer base {
   :root {
-    --color-surface: 28 26 46;
-    --color-surface-1: 36 34 56;
-    --color-surface-2: 45 42 69;
-    --color-primary: 124 106 247;
-    --color-accent: 244 162 97;
-    --color-muted: 139 138 170;
+    --color-surface: 10 10 10;
+    --color-surface-1: 18 18 18;
+    --color-surface-2: 26 26 26;
+    --color-primary: 255 229 0;
+    --color-accent: 255 229 0;
+    --color-muted: 113 113 122;
+    --border-subtle: #27272A;
+    --border-strong: #3F3F46;
+    --bg-page: #0A0A0A;
+    --text-main: #F4F4F5;
+  }
+
+  html.light {
+    --color-surface: 244 244 245;
+    --color-surface-1: 255 255 255;
+    --color-surface-2: 238 238 240;
+    --color-primary: 234 179 8;
+    --color-accent: 202 138 4;
+    --color-muted: 100 116 139;
+    --border-subtle: #E4E4E7;
+    --border-strong: #D4D4D8;
+    --bg-page: #FAFAFA;
+    --text-main: #09090B;
   }
 
   * {
-    @apply border-white/10;
+    border-color: var(--border-subtle);
   }
 
   html {
@@ -26,12 +43,14 @@
   }
 
   body {
-    @apply bg-surface text-white font-sans;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Scrollbar */
+  /* Scrollbars */
   ::-webkit-scrollbar {
     @apply w-1.5 h-1.5;
   }
@@ -39,57 +58,115 @@
     @apply bg-transparent;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-white/20 rounded-full;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-white/30;
+    @apply bg-zinc-800 hover:bg-zinc-700 rounded-full;
   }
 
-  /* Selection */
+  /* High contrast selection */
   ::selection {
-    @apply bg-primary/30 text-white;
+    background-color: #FFE500;
+    color: #000000;
   }
 }
 
 /* ─── Component Styles ─────────────────────────────────────────────────────── */
 @layer components {
-  /* Glass card */
+  /* Solid tactile card (No generic blurry glass!) */
   .glass {
-    @apply bg-white/5 backdrop-blur-md border border-white/10;
+    @apply bg-[#121212] border border-[#27272A] rounded-xl text-zinc-100 shadow-card;
+  }
+
+  html.light .glass {
+    @apply bg-white border border-zinc-200 shadow-sm text-zinc-900;
   }
 
   .glass-hover {
-    @apply hover:bg-white/8 transition-colors duration-200;
+    @apply hover:border-zinc-600 transition-colors duration-150;
   }
 
-  /* Sticky note base */
+  /* ─── Physical Translucent Tape Strip ─────────────────────────────────────── */
+  .note-tape {
+    position: absolute;
+    top: -12px;
+    left: 36px;
+    width: 86px;
+    height: 25px;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(245, 240, 250, 0.54) 48%,
+      rgba(255, 255, 255, 0.75) 100%
+    );
+    transform: rotate(-18deg);
+    border-radius: 2px;
+    border-left: 1px dashed rgba(255, 255, 255, 0.6);
+    border-right: 1px dashed rgba(255, 255, 255, 0.6);
+    box-shadow:
+      0 3px 8px rgba(0, 0, 0, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+    backdrop-filter: blur(2px);
+    z-index: 40;
+    pointer-events: auto;
+    cursor: grab;
+    user-select: none;
+    -webkit-app-region: drag;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .note-tape:active {
+    cursor: grabbing;
+    transform: rotate(-18deg) scale(0.98);
+  }
+
+  /* ─── Physical Paper Sticky Note ─────────────────────────────────────────── */
   .sticky-note {
-    border-radius: 12px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.12);
+    border-radius: 3px 4px 6px 4px / 4px 3px 5px 6px;
+    box-shadow:
+      0 14px 28px -4px rgba(0, 0, 0, 0.4),
+      0 8px 14px -2px rgba(0, 0, 0, 0.25),
+      0 1px 3px rgba(0, 0, 0, 0.1);
     transition: box-shadow 0.2s ease, transform 0.15s ease;
     position: relative;
     overflow: hidden;
-    font-family: 'Inter', sans-serif;
-  }
-
-  .sticky-note::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
-    opacity: 0.6;
-    pointer-events: none;
   }
 
   .sticky-note:hover {
-    box-shadow: 0 12px 40px rgba(0,0,0,0.24), 0 4px 12px rgba(0,0,0,0.15);
+    box-shadow:
+      0 18px 36px -4px rgba(0, 0, 0, 0.5),
+      0 10px 18px -2px rgba(0, 0, 0, 0.3),
+      0 2px 4px rgba(0, 0, 0, 0.15);
   }
 
   .sticky-note.pinned {
-    box-shadow: 0 16px 48px rgba(124,106,247,0.25), 0 4px 16px rgba(0,0,0,0.2);
+    box-shadow:
+      0 0 0 2px #FFE500,
+      0 18px 40px rgba(0, 0, 0, 0.6),
+      0 6px 16px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Subtle ruled horizontal legal-pad lines */
+  .paper-ruled {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 27px,
+      rgba(180, 145, 30, 0.22) 27px,
+      rgba(180, 145, 30, 0.22) 28px
+    );
+    background-attachment: local;
+  }
+
+  /* Fonts for note */
+  .font-handwriting {
+    font-family: 'Caveat', 'Kalam', cursive;
+  }
+
+  .font-sans-note {
+    font-family: 'Inter', -apple-system, sans-serif;
+  }
+
+  .font-mono-note {
+    font-family: 'JetBrains Mono', monospace;
   }
 
   /* Drag handle */
@@ -109,169 +186,74 @@
   /* Note content editable */
   .note-content {
     @apply outline-none resize-none w-full h-full;
-    font-family: 'Inter', sans-serif;
-    line-height: 1.6;
+    line-height: 28px;
     word-break: break-word;
     overflow-wrap: break-word;
   }
 
   .note-content:empty::before {
-    content: attr(placeholder);
+    content: attr(data-placeholder);
     opacity: 0.45;
     pointer-events: none;
   }
 
-  /* Sidebar nav item */
-  .nav-item {
-    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted transition-all duration-200 cursor-pointer;
+  /* Standard Input */
+  .input {
+    @apply bg-[#181818] border border-[#27272A] rounded-lg px-3.5 py-2 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-[#FFE500] focus:ring-1 focus:ring-[#FFE500] transition-colors;
   }
 
-  .nav-item:hover {
-    @apply bg-white/5 text-white;
-  }
-
-  .nav-item.active {
-    @apply bg-primary/15 text-white;
-  }
-
-  .nav-item.active svg {
-    @apply text-primary;
-  }
-
-  /* Button variants */
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-medium text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-50 disabled:cursor-not-allowed;
-  }
-
+  /* Button variants — High Contrast Yellow & Black */
   .btn-primary {
-    @apply btn bg-primary hover:bg-primary-dark text-white shadow-lg shadow-primary/20;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-bold text-sm bg-[#FFE500] text-black hover:bg-[#F2D900] active:scale-[0.98] transition-all shadow-sm;
   }
 
   .btn-ghost {
-    @apply btn bg-transparent hover:bg-white/8 text-muted hover:text-white;
+    @apply inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg font-medium text-xs text-zinc-300 hover:text-white bg-[#181818] hover:bg-[#222222] border border-[#27272A] hover:border-zinc-600 transition-all;
   }
 
   .btn-danger {
-    @apply btn bg-red-500/15 hover:bg-red-500/25 text-red-400 hover:text-red-300;
+    @apply inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg font-medium text-xs bg-red-950/40 text-red-400 hover:bg-red-900/50 border border-red-800/50 transition-all;
   }
 
-  /* Input */
-  .input {
-    @apply w-full px-3 py-2 rounded-xl bg-white/8 border border-white/10 text-sm text-white placeholder:text-muted outline-none transition-all;
-    @apply focus:border-primary/50 focus:bg-white/10 focus:ring-2 focus:ring-primary/20;
-  }
-
-  /* Badge */
   .badge {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium;
+    @apply inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold;
   }
 
-  /* Card */
-  .card {
-    @apply glass rounded-2xl p-4 transition-all duration-200;
+  .gradient-text {
+    @apply text-white font-bold tracking-tight;
   }
 
-  .card-hover {
-    @apply card hover:bg-white/8 hover:border-white/15 cursor-pointer;
+  /* Navigation Items */
+  .nav-item {
+    @apply flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all outline-none;
   }
 
-  /* Checklist item */
-  .checklist-item {
-    @apply flex items-start gap-2 py-1.5 group/item;
+  .nav-item.active {
+    background-color: rgba(255, 229, 0, 0.12);
+    @apply text-white font-semibold border-l-2 border-[#FFE500] rounded-l-none pl-2.5;
   }
 
-  .checklist-checkbox {
-    @apply w-4 h-4 rounded border-2 border-current flex-shrink-0 mt-0.5 flex items-center justify-center cursor-pointer transition-all;
+  .nav-section-title {
+    @apply text-[10px] font-bold uppercase tracking-wider text-zinc-500 px-3 py-1.5 select-none;
   }
 
-  /* Color swatch */
-  .color-swatch {
-    @apply w-7 h-7 rounded-full cursor-pointer transition-all border-2;
-    @apply hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
-  }
-
-  /* Tooltip */
-  .tooltip {
-    @apply absolute z-50 px-2 py-1 text-xs bg-surface-2 text-white rounded-lg shadow-lg border border-white/10 whitespace-nowrap pointer-events-none;
-  }
-}
-
-/* ─── Utility Additions ────────────────────────────────────────────────────── */
-@layer utilities {
-  .bg-white\/8 {
-    background-color: rgba(255, 255, 255, 0.08);
-  }
-  .bg-white\/15 {
-    background-color: rgba(255, 255, 255, 0.15);
-  }
-  .border-white\/15 {
-    border-color: rgba(255, 255, 255, 0.15);
-  }
-
-  /* Note texture */
-  .note-texture {
+  /* Note card in overview */
+  .note-card-ruled {
     background-image: repeating-linear-gradient(
-      transparent,
-      transparent 24px,
-      rgba(0, 0, 0, 0.04) 24px,
-      rgba(0, 0, 0, 0.04) 25px
+      to bottom,
+      transparent 0px,
+      transparent 23px,
+      rgba(180, 145, 30, 0.2) 23px,
+      rgba(180, 145, 30, 0.2) 24px
     );
   }
-
-  /* Animated gradient */
-  .gradient-text {
-    @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, #7C6AF7 0%, #F4A261 100%);
-  }
-
-  .gradient-border {
-    background: linear-gradient(135deg, rgba(124,106,247,0.3), rgba(244,162,97,0.3));
-    padding: 1px;
-  }
-
-  /* Sync status dots */
-  .sync-dot-local { @apply w-1.5 h-1.5 rounded-full bg-yellow-400; }
-  .sync-dot-pending { @apply w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse-soft; }
-  .sync-dot-synced { @apply w-1.5 h-1.5 rounded-full bg-green-400; }
-  .sync-dot-conflict { @apply w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse-soft; }
-
-  /* Note shared indicator */
-  .shared-indicator {
-    @apply absolute top-1 right-1 w-2 h-2 rounded-full bg-primary;
-  }
-}
-
-/* ─── Note window specific ─────────────────────────────────────────────────── */
-.note-window {
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
-  border-radius: 12px;
-}
-
-/* ─── Transitions ──────────────────────────────────────────────────────────── */
-.fade-enter {
-  opacity: 0;
-  transform: scale(0.95);
-}
-.fade-enter-active {
-  opacity: 1;
-  transform: scale(1);
-  transition: opacity 200ms, transform 200ms;
-}
-.fade-exit {
-  opacity: 1;
-}
-.fade-exit-active {
-  opacity: 0;
-  transition: opacity 150ms;
 }
 
 /* ─── Drawing canvas ───────────────────────────────────────────────────────── */
 .drawing-canvas {
   position: absolute;
   inset: 0;
-  border-radius: 12px;
+  border-radius: 6px;
   touch-action: none;
 }
 
@@ -281,15 +263,7 @@
   opacity: 0.5;
 }
 
-/* ─── Welcome / onboarding screen ─────────────────────────────────────────── */
-.onboarding-gradient {
-  background: radial-gradient(ellipse at top, rgba(124,106,247,0.15) 0%, transparent 70%),
-              radial-gradient(ellipse at bottom right, rgba(244,162,97,0.1) 0%, transparent 60%),
-              #1C1A2E;
-}
-
 /* ─── App main area ────────────────────────────────────────────────────────── */
 .app-background {
-  background: radial-gradient(ellipse at top left, rgba(124,106,247,0.06) 0%, transparent 50%),
-              #1C1A2E;
+  background-color: var(--bg-page);
 }

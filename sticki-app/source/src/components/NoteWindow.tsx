@@ -1,11 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, Minus, Pin, PinOff, Palette, Copy, Archive, Trash2,
-  CheckSquare, PenLine, Image, MoreHorizontal, Eye, EyeOff
+  CheckSquare, PenLine, Image, MoreHorizontal, Bell,
+  Bold, Italic, Underline, List, Type, Check, Clock,
+  Calendar, RotateCw, Sparkles
 } from 'lucide-react';
 import clsx from 'clsx';
-import { notesApi, noteWindowApi, checklistApi, placementApi, eventsApi, getURLParams } from '../lib/electron';
+import {
+  notesApi, noteWindowApi, checklistApi, fileApi, eventsApi, getURLParams
+} from '../lib/electron';
 import type { Note, NoteColor, ChecklistItem } from '../types';
 import { NOTE_COLORS, getNoteTextColor } from '../types';
 import { DrawingCanvas } from './DrawingCanvas';
@@ -13,7 +17,7 @@ import { NoteColorPicker } from './NoteColorPicker';
 import toast from 'react-hot-toast';
 
 // ─── Checklist component ──────────────────────────────────────────────────────
-function ChecklistView({ note, textColor }: { note: Note; textColor: string }) {
+function ChecklistView({ note, textColor, fontFamily }: { note: Note; textColor: string; fontFamily: string }) {
   const [items, setItems] = useState<ChecklistItem[]>(note.checklist_items || []);
   const [newText, setNewText] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -47,38 +51,46 @@ function ChecklistView({ note, textColor }: { note: Note; textColor: string }) {
   };
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className={clsx('flex flex-col h-full overflow-hidden', fontFamily)}>
       {items.length > 0 && (
-        <div className="text-xs font-medium mb-2 opacity-60">
-          {completedCount} of {items.length} done
+        <div className="text-xs font-medium mb-2 opacity-65 flex items-center justify-between">
+          <span>{completedCount} of {items.length} completed</span>
+          {completedCount === items.length && items.length > 0 && (
+            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-100/60 px-1.5 py-0.5 rounded-full">
+              All done! 🎉
+            </span>
+          )}
         </div>
       )}
-      <div className="flex-1 overflow-y-auto space-y-1 min-h-0 pr-1">
+      <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0 pr-1">
         {items.map((item) => (
           <div
             key={item.id}
-            className={clsx('flex items-center gap-2 group', item.is_completed && 'opacity-60')}
+            className={clsx(
+              'flex items-center gap-2.5 group transition-opacity',
+              item.is_completed && 'opacity-50'
+            )}
           >
             <button
-              className="w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center transition-all"
+              className="w-4 h-4 rounded border-[1.5px] flex-shrink-0 flex items-center justify-center transition-all hover:scale-105"
               style={{ borderColor: textColor }}
               onClick={() => handleToggle(item)}
               aria-label={item.is_completed ? 'Mark incomplete' : 'Mark complete'}
             >
-              {item.is_completed && (
-                <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 10 10">
-                  <path d="M1.5 5l2.5 3L8.5 2" stroke={textColor} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              {item.is_completed ? (
+                <svg className="w-3 h-3" fill="none" viewBox="0 0 10 10">
+                  <path d="M1.5 5l2.5 3L8.5 2" stroke={textColor} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-              )}
+              ) : null}
             </button>
             <span
-              className={clsx('flex-1 text-sm', item.is_completed && 'line-through')}
+              className={clsx('flex-1 text-sm leading-snug', item.is_completed && 'line-through')}
               style={{ color: textColor }}
             >
               {item.text}
             </span>
             <button
-              className="opacity-0 group-hover:opacity-50 hover:opacity-100 transition-opacity"
+              className="opacity-0 group-hover:opacity-60 hover:opacity-100 transition-opacity p-0.5"
               onClick={() => handleDelete(item.id)}
               aria-label="Delete item"
             >
@@ -87,11 +99,11 @@ function ChecklistView({ note, textColor }: { note: Note; textColor: string }) {
           </div>
         ))}
       </div>
-      <div className="flex items-center gap-1 mt-2 border-t pt-2" style={{ borderColor: `${textColor}20` }}>
+      <div className="flex items-center gap-1.5 mt-2 border-t pt-2 no-drag" style={{ borderColor: `${textColor}25` }}>
         <input
           ref={inputRef}
           type="text"
-          placeholder="Add item..."
+          placeholder="Add task..."
           value={newText}
           onChange={(e) => setNewText(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -100,10 +112,10 @@ function ChecklistView({ note, textColor }: { note: Note; textColor: string }) {
         />
         <button
           onClick={handleAdd}
-          className="text-xs opacity-60 hover:opacity-100 transition-opacity"
+          className="text-xs px-2 py-0.5 rounded bg-black/10 hover:bg-black/20 font-medium transition-colors"
           style={{ color: textColor }}
         >
-          +
+          Add
         </button>
       </div>
     </div>
@@ -119,10 +131,12 @@ export default function NoteWindow() {
   const [content, setContent] = useState('');
   const [title, setTitle] = useState('');
   const [isPinned, setIsPinned] = useState(false);
+  const [fontFamily, setFontFamily] = useState<'sans' | 'handwriting' | 'mono'>('handwriting');
   const [showColorPicker, setShowColorPicker] = useState(false);
-  const [showActions, setShowActions] = useState(false);
+  const [showReminderPicker, setShowReminderPicker] = useState(false);
+  const [reminderAt, setReminderAt] = useState<string>('');
   const [mode, setMode] = useState<'text' | 'checklist' | 'drawing'>('text');
-  const [isEditing, setIsEditing] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving'>('saved');
 
   const saveTimer = useRef<number | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -136,49 +150,58 @@ export default function NoteWindow() {
         setContent(n.content);
         setTitle(n.title);
         setIsPinned(n.placement?.is_pinned === 1);
+        if (n.font_family) setFontFamily(n.font_family as 'sans' | 'handwriting' | 'mono');
+        if (n.reminder_at) setReminderAt(n.reminder_at);
         if (n.note_type !== 'text') setMode(n.note_type as 'checklist' | 'drawing');
       }
     });
   }, [noteId]);
 
-  // Listen for external color changes
+  // Listen for external color updates
   useEffect(() => {
     const handler = (color: string) => {
-      setNote((prev) => prev ? { ...prev, color: color as NoteColor } : prev);
+      setNote((prev) => (prev ? { ...prev, color: color as NoteColor } : prev));
     };
     eventsApi.on('note:colorChanged', handler as never);
     return () => eventsApi.off('note:colorChanged', handler as never);
   }, []);
 
   // Debounced auto-save
-  const scheduleAutoSave = useCallback(() => {
+  const scheduleAutoSave = useCallback((updatedFields: Partial<Note> = {}) => {
+    setSaveStatus('saving');
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(async () => {
-      if (!noteId || !note) return;
-      await notesApi.update(noteId, { content, title });
+      if (!noteId) return;
+      await notesApi.update(noteId, {
+        content: contentRef.current ? contentRef.current.innerHTML : content,
+        title,
+        font_family: fontFamily,
+        reminder_at: reminderAt || null,
+        ...updatedFields,
+      });
+      setSaveStatus('saved');
     }, 600);
-  }, [noteId, note, content, title]);
+  }, [noteId, content, title, fontFamily, reminderAt]);
 
-  // Save on unmount
-  useEffect(() => {
-    return () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-      if (noteId && note) {
-        notesApi.update(noteId, { content, title }).catch(() => {});
-      }
-    };
-  }, [noteId, note, content, title]);
-
-  const handleContentChange = () => {
-    if (!contentRef.current) return;
-    const newContent = contentRef.current.innerText;
-    setContent(newContent);
-    scheduleAutoSave();
+  // Text formatting helpers
+  const applyFormat = (command: string, value: string | undefined = undefined) => {
+    document.execCommand(command, false, value);
+    if (contentRef.current) {
+      setContent(contentRef.current.innerHTML);
+      scheduleAutoSave();
+    }
   };
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setTitle(e.target.value);
-    scheduleAutoSave();
+    scheduleAutoSave({ title: e.target.value });
+  };
+
+  const handleContentInput = () => {
+    if (contentRef.current) {
+      setContent(contentRef.current.innerHTML);
+      scheduleAutoSave();
+    }
   };
 
   const handlePin = async () => {
@@ -186,24 +209,87 @@ export default function NoteWindow() {
     const newPinned = !isPinned;
     setIsPinned(newPinned);
     await noteWindowApi.pin(noteId, newPinned);
+    toast.success(newPinned ? 'Pinned always on top' : 'Unpinned');
   };
 
   const handleColorChange = async (color: NoteColor) => {
     if (!noteId) return;
-    setNote((prev) => prev ? { ...prev, color } : prev);
+    setNote((prev) => (prev ? { ...prev, color } : prev));
     await noteWindowApi.setColor(noteId, color);
     setShowColorPicker(false);
   };
 
-  const handleClose = () => noteWindowApi.close();
-  const handleMinimize = () => noteWindowApi.minimize();
+  const handleFontToggle = () => {
+    const fonts: ('sans' | 'handwriting' | 'mono')[] = ['handwriting', 'sans', 'mono'];
+    const nextIdx = (fonts.indexOf(fontFamily) + 1) % fonts.length;
+    const nextFont = fonts[nextIdx];
+    setFontFamily(nextFont);
+    scheduleAutoSave({ font_family: nextFont });
+  };
 
-  const handleDelete = async () => {
+  const handleSaveReminder = async () => {
     if (!noteId) return;
-    if (confirm('Delete this note?')) {
-      await notesApi.delete(noteId);
-      noteWindowApi.close();
+    await notesApi.update(noteId, { reminder_at: reminderAt || null });
+    setShowReminderPicker(false);
+    toast.success(reminderAt ? 'Reminder set!' : 'Reminder cleared');
+  };
+
+  const handleImageAttach = async () => {
+    if (!noteId || !note) return;
+    try {
+      const res = await fileApi.openDialog({
+        title: 'Attach Image to Sticky Note',
+        filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp'] }],
+        properties: ['openFile'],
+      });
+      if (!res.canceled && res.filePaths?.[0]) {
+        const fileRes = await fileApi.read(res.filePaths[0]);
+        if (fileRes.success && fileRes.data) {
+          const dataUrl = `data:${fileRes.mime};base64,${fileRes.data}`;
+          const currentAtts = JSON.parse(note.attachments || '[]');
+          const newAtt = { id: crypto.randomUUID(), mime_type: fileRes.mime, data_url: dataUrl };
+          const updated = [...currentAtts, newAtt];
+          await notesApi.update(noteId, { attachments: JSON.stringify(updated) });
+          setNote((prev) => prev ? { ...prev, attachments: JSON.stringify(updated) } : prev);
+          toast.success('Image attached');
+        }
+      }
+    } catch {
+      toast.error('Failed to attach image');
     }
+  };
+
+  const handleImagePaste = useCallback(async (e: ClipboardEvent) => {
+    const items = e.clipboardData?.items;
+    if (!items || !noteId) return;
+    for (const item of Array.from(items)) {
+      if (item.type.startsWith('image/')) {
+        const blob = item.getAsFile();
+        if (!blob) continue;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const dataUrl = reader.result as string;
+          const current = JSON.parse(note?.attachments || '[]');
+          const newAtt = { id: crypto.randomUUID(), mime_type: item.type, data_url: dataUrl };
+          const updated = [...current, newAtt];
+          await notesApi.update(noteId, { attachments: JSON.stringify(updated) });
+          setNote((prev) => prev ? { ...prev, attachments: JSON.stringify(updated) } : prev);
+          toast.success('Pasted image added to note!');
+        };
+        reader.readAsDataURL(blob);
+      }
+    }
+  }, [noteId, note]);
+
+  useEffect(() => {
+    document.addEventListener('paste', handleImagePaste);
+    return () => document.removeEventListener('paste', handleImagePaste);
+  }, [handleImagePaste]);
+
+  const handleDuplicate = async () => {
+    if (!noteId) return;
+    await notesApi.duplicate(noteId);
+    toast.success('Note duplicated');
   };
 
   const handleArchive = async () => {
@@ -212,247 +298,358 @@ export default function NoteWindow() {
     noteWindowApi.close();
   };
 
-  const handleDuplicate = async () => {
+  const handleDelete = async () => {
     if (!noteId) return;
-    await notesApi.duplicate(noteId);
-    toast.success('Note duplicated!');
+    await notesApi.delete(noteId);
+    noteWindowApi.close();
   };
-
-  const handleModeChange = async (newMode: 'text' | 'checklist' | 'drawing') => {
-    setMode(newMode);
-    if (!noteId) return;
-    await notesApi.update(noteId, { note_type: newMode });
-    setNote((prev) => prev ? { ...prev, note_type: newMode } : prev);
-  };
-
-  const handleImagePaste = useCallback(async (e: ClipboardEvent) => {
-    const items = Array.from(e.clipboardData?.items || []);
-    const imageItem = items.find((i) => i.type.startsWith('image/'));
-    if (!imageItem || !noteId) return;
-    e.preventDefault();
-    const blob = imageItem.getAsFile();
-    if (!blob) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result as string;
-      const current = note ? JSON.parse(note.attachments || '[]') : [];
-      const updated = [...current, { id: crypto.randomUUID(), data_url: dataUrl, mime_type: blob.type }];
-      await notesApi.update(noteId, { attachments: JSON.stringify(updated) });
-      setNote((prev) => prev ? { ...prev, attachments: JSON.stringify(updated) } : prev);
-    };
-    reader.readAsDataURL(blob);
-  }, [noteId, note]);
-
-  useEffect(() => {
-    document.addEventListener('paste', handleImagePaste);
-    return () => document.removeEventListener('paste', handleImagePaste);
-  }, [handleImagePaste]);
 
   if (!note) {
     return (
-      <div className="note-window flex items-center justify-center bg-note-yellow">
-        <div className="animate-spin w-5 h-5 border-2 border-black/20 border-t-black/60 rounded-full" />
+      <div className="flex items-center justify-center h-screen w-screen bg-transparent">
+        <div className="w-8 h-8 rounded-full border-2 border-amber-600/30 border-t-amber-600 animate-spin" />
       </div>
     );
   }
 
-  const bgColor = note.color;
+  const bgColor = note.color || '#FFF3A3';
   const textColor = getNoteTextColor(note.color);
   const attachments = JSON.parse(note.attachments || '[]');
 
+  const fontClass =
+    fontFamily === 'handwriting'
+      ? 'font-handwriting text-base tracking-wide'
+      : fontFamily === 'mono'
+      ? 'font-mono-note text-xs'
+      : 'font-sans-note text-sm';
+
+  const isDarkNote = textColor === '#F4F4F5' || textColor.toLowerCase() === '#ffe500' || textColor.toLowerCase() === '#93c5fd' || textColor.toLowerCase() === '#86efac' || textColor.toLowerCase() === '#e9d5ff';
+
   return (
-    <div
-      className="note-window sticky-note flex flex-col"
-      style={{ backgroundColor: bgColor, color: textColor }}
-      onMouseEnter={() => setShowActions(true)}
-      onMouseLeave={() => { setShowActions(false); setShowColorPicker(false); }}
-    >
-      {/* Header — drag handle */}
+    <div className="relative w-screen h-screen p-2.5 overflow-hidden flex flex-col select-none">
+      {/* ─── Translucent Tape Strip (Top-Left Angle) ────────────────────── */}
       <div
-        className="drag-handle flex items-center justify-between px-2 pt-2 pb-1 flex-shrink-0"
-        style={{ cursor: 'grab' }}
+        className="note-tape"
+        title="Drag note"
+        style={{
+          cursor: 'grab',
+          background: isDarkNote
+            ? 'linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(180,180,190,0.1) 50%, rgba(255,255,255,0.18) 100%)'
+            : undefined,
+          borderLeft: isDarkNote ? '1px dashed rgba(255,255,255,0.25)' : undefined,
+          borderRight: isDarkNote ? '1px dashed rgba(255,255,255,0.25)' : undefined,
+        }}
+      />
+
+      {/* ─── Physical Paper Note Container ──────────────────────────────── */}
+      <div
+        className={clsx(
+          'sticky-note flex-1 flex flex-col relative',
+          isPinned && 'pinned'
+        )}
+        style={{
+          backgroundColor: bgColor,
+          color: textColor,
+          backgroundImage: isDarkNote
+            ? 'repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(255, 255, 255, 0.06) 27px, rgba(255, 255, 255, 0.06) 28px)'
+            : 'repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(180, 145, 30, 0.22) 27px, rgba(180, 145, 30, 0.22) 28px)',
+          backgroundAttachment: 'local',
+        }}
       >
-        {/* Pin indicator */}
-        <div className="flex items-center gap-1">
-          {isPinned && <Pin className="w-3 h-3 opacity-60" style={{ color: textColor }} />}
-        </div>
+        {/* Subtle top edge highlight */}
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-white/20 pointer-events-none" />
 
-        {/* Mode switcher */}
-        <div className="flex items-center gap-0.5 no-drag">
-          {(['text', 'checklist', 'drawing'] as const).map((m) => {
-            const icons = { text: PenLine, checklist: CheckSquare, drawing: PenLine };
-            const labels = { text: 'Text', checklist: 'Checklist', drawing: 'Draw' };
-            const Icon = m === 'text' ? PenLine : m === 'checklist' ? CheckSquare : PenLine;
-            return (
-              <button
-                key={m}
-                onClick={() => handleModeChange(m)}
-                title={labels[m]}
-                aria-label={`Switch to ${labels[m]} mode`}
-                className={clsx(
-                  'w-5 h-5 rounded flex items-center justify-center transition-all',
-                  mode === m ? 'opacity-100 bg-black/10' : 'opacity-30 hover:opacity-60'
-                )}
-              >
-                <Icon className="w-3 h-3" style={{ color: textColor }} />
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Window controls */}
-        <div className="flex items-center gap-1 no-drag">
-          <button
-            onClick={handlePin}
-            className="w-5 h-5 rounded flex items-center justify-center opacity-40 hover:opacity-80 transition-opacity"
-            aria-label={isPinned ? 'Unpin note' : 'Pin note'}
-            title={isPinned ? 'Unpin' : 'Pin always on top'}
-          >
-            {isPinned ? <PinOff className="w-3 h-3" style={{ color: textColor }} /> : <Pin className="w-3 h-3" style={{ color: textColor }} />}
-          </button>
-          <button
-            onClick={handleMinimize}
-            className="w-5 h-5 rounded flex items-center justify-center opacity-40 hover:opacity-80 transition-opacity"
-            aria-label="Minimize"
-          >
-            <Minus className="w-3 h-3" style={{ color: textColor }} />
-          </button>
-          <button
-            onClick={handleClose}
-            className="w-5 h-5 rounded flex items-center justify-center opacity-40 hover:opacity-80 transition-opacity"
-            aria-label="Close"
-          >
-            <X className="w-3 h-3" style={{ color: textColor }} />
-          </button>
-        </div>
-      </div>
-
-      {/* Title */}
-      <div className="px-3 pb-1 flex-shrink-0 no-drag">
-        <input
-          type="text"
-          placeholder="Title..."
-          value={title}
-          onChange={handleTitleChange}
-          className="w-full bg-transparent outline-none text-sm font-semibold placeholder:opacity-40"
-          style={{ color: textColor }}
-          aria-label="Note title"
-        />
-      </div>
-
-      {/* Content area */}
-      <div className="flex-1 px-3 pb-2 overflow-hidden no-drag">
-        {mode === 'text' && (
-          <div className="h-full flex flex-col">
-            <div
-              ref={contentRef}
-              contentEditable
-              suppressContentEditableWarning
-              onInput={handleContentChange}
-              onFocus={() => setIsEditing(true)}
-              onBlur={() => setIsEditing(false)}
-              className="flex-1 outline-none text-sm leading-relaxed note-content overflow-y-auto"
-              style={{ color: textColor, minHeight: '60px' }}
-              data-placeholder="Write something..."
-              aria-label="Note content"
-              dangerouslySetInnerHTML={{ __html: content }}
-            />
-            {/* Attachments */}
-            {attachments.length > 0 && (
-              <div className="flex flex-wrap gap-1 mt-2 pt-2 border-t" style={{ borderColor: `${textColor}20` }}>
-                {attachments.map((att: { id: string; data_url?: string; mime_type: string }) => (
-                  att.data_url && att.mime_type.startsWith('image/') && (
-                    <img
-                      key={att.id}
-                      src={att.data_url}
-                      alt="attachment"
-                      className="w-16 h-16 object-cover rounded-lg cursor-pointer"
-                      onClick={() => window.open(att.data_url)}
-                    />
-                  )
-                ))}
-              </div>
+        {/* ─── Header & Window Controls ─────────────────────────────────── */}
+        <div
+          className="drag-handle flex items-center justify-between px-3 pt-3 pb-1 flex-shrink-0"
+          style={{ cursor: 'grab' }}
+        >
+          {/* Left badge indicator */}
+          <div className="flex items-center gap-1.5 no-drag">
+            {isPinned && (
+              <span className="flex items-center gap-1 text-[11px] font-medium bg-current/10 px-1.5 py-0.5 rounded-full">
+                <Pin className="w-2.5 h-2.5" /> Pinned
+              </span>
             )}
+            {note.reminder_at && (
+              <span
+                className="flex items-center gap-1 text-[11px] font-medium bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-full cursor-pointer hover:bg-amber-500/30"
+                onClick={() => setShowReminderPicker(true)}
+                title={`Reminder set for ${new Date(note.reminder_at).toLocaleString()}`}
+              >
+                <Clock className="w-2.5 h-2.5" /> {new Date(note.reminder_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+              </span>
+            )}
+            <span className="text-[10px] opacity-40 ml-1">
+              {saveStatus === 'saving' ? 'Saving...' : ''}
+            </span>
           </div>
-        )}
 
-        {mode === 'checklist' && (
-          <ChecklistView note={note} textColor={textColor} />
-        )}
+          {/* Mode switcher (Text / Checklist / Draw) */}
+          <div className="flex items-center gap-1 bg-current/10 rounded-lg p-0.5 no-drag">
+            <button
+              onClick={() => setMode('text')}
+              title="Text Mode"
+              className={clsx(
+                'px-1.5 py-0.5 rounded text-xs transition-all flex items-center gap-1',
+                mode === 'text' ? 'bg-current/20 font-semibold opacity-100' : 'opacity-40 hover:opacity-80'
+              )}
+            >
+              <Type className="w-3 h-3" />
+            </button>
+            <button
+              onClick={() => setMode('checklist')}
+              title="Checklist Mode"
+              className={clsx(
+                'px-1.5 py-0.5 rounded text-xs transition-all flex items-center gap-1',
+                mode === 'checklist' ? 'bg-current/20 font-semibold opacity-100' : 'opacity-40 hover:opacity-80'
+              )}
+            >
+              <CheckSquare className="w-3 h-3" />
+            </button>
+            <button
+              onClick={() => setMode('drawing')}
+              title="Drawing Canvas"
+              className={clsx(
+                'px-1.5 py-0.5 rounded text-xs transition-all flex items-center gap-1',
+                mode === 'drawing' ? 'bg-current/20 font-semibold opacity-100' : 'opacity-40 hover:opacity-80'
+              )}
+            >
+              <PenLine className="w-3 h-3" />
+            </button>
+          </div>
 
-        {mode === 'drawing' && (
-          <DrawingCanvas noteId={note.id} drawingData={note.drawing_data} color={textColor} />
-        )}
-      </div>
+          {/* Window control buttons */}
+          <div className="flex items-center gap-1 no-drag">
+            <button
+              onClick={handlePin}
+              title={isPinned ? 'Unpin from Top' : 'Pin Always on Top'}
+              className="w-5 h-5 rounded flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/15 transition-all"
+            >
+              {isPinned ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3" />}
+            </button>
+            <button
+              onClick={() => noteWindowApi.minimize()}
+              title="Minimize Note"
+              className="w-5 h-5 rounded flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/15 transition-all"
+            >
+              <Minus className="w-3 h-3" />
+            </button>
+            <button
+              onClick={() => noteWindowApi.close()}
+              title="Close to Tray (still saved)"
+              className="w-5 h-5 rounded flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-current/15 transition-all"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
 
-      {/* Footer toolbar */}
-      <motion.div
-        className="flex items-center justify-between px-2 pb-1.5 flex-shrink-0 no-drag"
-        initial={false}
-        animate={{ opacity: showActions ? 1 : 0 }}
-        transition={{ duration: 0.15 }}
-      >
-        <div className="flex items-center gap-0.5 relative">
-          {/* Color picker */}
-          <button
-            onClick={() => setShowColorPicker((v) => !v)}
-            className="w-6 h-6 rounded-full border-2 transition-transform hover:scale-110"
-            style={{ backgroundColor: bgColor, borderColor: `${textColor}40` }}
-            aria-label="Change color"
-            title="Change color"
+        {/* ─── Title Field ──────────────────────────────────────────────── */}
+        <div className="px-4 pb-1 flex-shrink-0 no-drag">
+          <input
+            type="text"
+            placeholder="Title..."
+            value={title}
+            onChange={handleTitleChange}
+            className={clsx(
+              'w-full bg-transparent outline-none font-bold placeholder:opacity-35 leading-tight',
+              fontFamily === 'handwriting' ? 'font-handwriting text-xl' : 'text-base font-semibold'
+            )}
+            style={{ color: textColor }}
           />
-          {showColorPicker && (
-            <div className="absolute bottom-8 left-0 z-50">
-              <NoteColorPicker currentColor={note.color} onSelect={handleColorChange} />
+        </div>
+
+        {/* ─── Note Body ────────────────────────────────────────────────── */}
+        <div className="flex-1 px-4 pb-2 overflow-hidden flex flex-col no-drag min-h-0">
+          {mode === 'text' && (
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <div
+                ref={contentRef}
+                contentEditable
+                suppressContentEditableWarning
+                onInput={handleContentInput}
+                className={clsx(
+                  'flex-1 outline-none note-content overflow-y-auto leading-relaxed select-text',
+                  fontClass
+                )}
+                style={{ color: textColor }}
+                data-placeholder="Write your note here..."
+                dangerouslySetInnerHTML={{ __html: content }}
+              />
+
+              {/* Attachments preview */}
+              {attachments.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2 pt-2 border-t" style={{ borderColor: `${textColor}20` }}>
+                  {attachments.map((att: { id: string; data_url?: string; mime_type: string }) => (
+                    att.data_url && att.mime_type.startsWith('image/') && (
+                      <div key={att.id} className="relative group">
+                        <img
+                          src={att.data_url}
+                          alt="attached"
+                          className="w-16 h-16 object-cover rounded shadow-sm border border-black/10 cursor-pointer hover:scale-105 transition-transform"
+                          onClick={() => window.open(att.data_url)}
+                        />
+                      </div>
+                    )
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
-          {/* More actions */}
-          <button
-            onClick={() => setShowActions((v) => !v)}
-            className="w-6 h-6 rounded flex items-center justify-center opacity-40 hover:opacity-80 transition-opacity"
-            aria-label="More actions"
-          >
-            <MoreHorizontal className="w-3.5 h-3.5" style={{ color: textColor }} />
-          </button>
+          {mode === 'checklist' && (
+            <ChecklistView note={note} textColor={textColor} fontFamily={fontClass} />
+          )}
+
+          {mode === 'drawing' && (
+            <DrawingCanvas
+              noteId={note.id}
+              drawingData={note.drawing_data}
+              color={textColor}
+            />
+          )}
         </div>
 
-        {/* Action buttons */}
-        <div className="flex items-center gap-0.5">
-          <button
-            onClick={handleDuplicate}
-            className="w-6 h-6 rounded flex items-center justify-center opacity-40 hover:opacity-80 transition-opacity"
-            aria-label="Duplicate note"
-            title="Duplicate"
-          >
-            <Copy className="w-3.5 h-3.5" style={{ color: textColor }} />
-          </button>
-          <button
-            onClick={handleArchive}
-            className="w-6 h-6 rounded flex items-center justify-center opacity-40 hover:opacity-80 transition-opacity"
-            aria-label="Archive note"
-            title="Archive"
-          >
-            <Archive className="w-3.5 h-3.5" style={{ color: textColor }} />
-          </button>
-          <button
-            onClick={handleDelete}
-            className="w-6 h-6 rounded flex items-center justify-center opacity-40 hover:opacity-80 transition-opacity"
-            aria-label="Delete note"
-            title="Delete"
-          >
-            <Trash2 className="w-3.5 h-3.5" style={{ color: textColor }} />
-          </button>
-        </div>
-      </motion.div>
+        {/* ─── Contextual Formatting & Action Bar ────────────────────────── */}
+        <div className="px-3 py-1.5 border-t flex items-center justify-between no-drag text-xs opacity-70 hover:opacity-100 transition-opacity" style={{ borderColor: `${textColor}20` }}>
+          {/* Formatting buttons */}
+          <div className="flex items-center gap-1">
+            {mode === 'text' && (
+              <>
+                <button
+                  onClick={() => applyFormat('bold')}
+                  title="Bold (Ctrl+B)"
+                  className="w-6 h-6 rounded flex items-center justify-center hover:bg-current/15 transition-colors"
+                >
+                  <Bold className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => applyFormat('italic')}
+                  title="Italic (Ctrl+I)"
+                  className="w-6 h-6 rounded flex items-center justify-center hover:bg-current/15 transition-colors"
+                >
+                  <Italic className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => applyFormat('underline')}
+                  title="Underline (Ctrl+U)"
+                  className="w-6 h-6 rounded flex items-center justify-center hover:bg-current/15 transition-colors"
+                >
+                  <Underline className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => applyFormat('insertUnorderedList')}
+                  title="Bullet List"
+                  className="w-6 h-6 rounded flex items-center justify-center hover:bg-current/15 transition-colors"
+                >
+                  <List className="w-3.5 h-3.5" />
+                </button>
+                <div className="w-px h-3.5 bg-current/20 mx-0.5" />
+              </>
+            )}
 
-      {/* Pin indicator border */}
-      {isPinned && (
-        <div
-          className="absolute inset-0 rounded-note pointer-events-none"
-          style={{ boxShadow: `0 0 0 2px rgba(124,106,247,0.5), 0 16px 48px rgba(124,106,247,0.2)` }}
-        />
-      )}
+            {/* Font selector */}
+            <button
+              onClick={handleFontToggle}
+              title={`Font: ${fontFamily === 'handwriting' ? 'Handwritten' : fontFamily === 'mono' ? 'Monospace' : 'Sans'}. Click to cycle.`}
+              className="px-1.5 py-0.5 rounded hover:bg-current/15 text-[11px] font-medium flex items-center gap-1 transition-colors"
+            >
+              <span>{fontFamily === 'handwriting' ? '✍ Handwriting' : fontFamily === 'mono' ? '⌨ Mono' : '🔤 Sans'}</span>
+            </button>
+
+            {/* Color palette */}
+            <div className="relative">
+              <button
+                onClick={() => setShowColorPicker(!showColorPicker)}
+                title="Change Note Color"
+                className="w-5 h-5 rounded-full border border-black/25 flex items-center justify-center hover:scale-110 transition-transform shadow-sm"
+                style={{ backgroundColor: bgColor }}
+              />
+              {showColorPicker && (
+                <div className="absolute bottom-7 left-0 z-50">
+                  <NoteColorPicker currentColor={note.color} onSelect={handleColorChange} />
+                </div>
+              )}
+            </div>
+
+            {/* Image attachment */}
+            <button
+              onClick={handleImageAttach}
+              title="Attach Image"
+              className="w-6 h-6 rounded flex items-center justify-center hover:bg-current/15 transition-colors"
+            >
+              <Image className="w-3.5 h-3.5" />
+            </button>
+
+            {/* Reminder */}
+            <div className="relative">
+              <button
+                onClick={() => setShowReminderPicker(!showReminderPicker)}
+                title="Set Reminder"
+                className={clsx(
+                  'w-6 h-6 rounded flex items-center justify-center hover:bg-current/15 transition-colors',
+                  note.reminder_at && 'text-amber-400 font-bold'
+                )}
+              >
+                <Bell className="w-3.5 h-3.5" />
+              </button>
+              {showReminderPicker && (
+                <div className="absolute bottom-7 left-0 z-50 bg-[#181818] border border-[#27272A] rounded-2xl p-3.5 shadow-2xl text-white w-64 text-xs space-y-2.5">
+                  <p className="font-semibold text-sm flex items-center gap-1.5 text-zinc-100">
+                    <Clock className="w-4 h-4 text-[#FFE500]" /> Scheduled Reminder
+                  </p>
+                  <input
+                    type="datetime-local"
+                    value={reminderAt ? reminderAt.slice(0, 16) : ''}
+                    onChange={(e) => setReminderAt(e.target.value ? new Date(e.target.value).toISOString() : '')}
+                    className="w-full bg-[#111111] border border-[#27272A] rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#FFE500]"
+                  />
+                  <div className="flex items-center justify-between pt-1">
+                    <button
+                      onClick={() => { setReminderAt(''); handleSaveReminder(); }}
+                      className="text-red-400 hover:text-red-300 font-medium"
+                    >
+                      Clear
+                    </button>
+                    <button
+                      onClick={handleSaveReminder}
+                      className="px-3 py-1 bg-[#FFE500] text-black font-bold rounded-lg hover:bg-[#F2D900] shadow-sm"
+                    >
+                      Save
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right actions */}
+          <div className="flex items-center gap-1">
+            <button
+              onClick={handleDuplicate}
+              title="Duplicate Note"
+              className="w-6 h-6 rounded flex items-center justify-center hover:bg-current/15 transition-colors"
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={handleArchive}
+              title="Archive Note"
+              className="w-6 h-6 rounded flex items-center justify-center hover:bg-current/15 transition-colors"
+            >
+              <Archive className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={handleDelete}
+              title="Move to Trash"
+              className="w-6 h-6 rounded flex items-center justify-center hover:bg-current/15 text-red-400 hover:text-red-300 transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

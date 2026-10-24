@@ -1,4 +1,4 @@
-﻿// Type-safe bridge to Electron's contextBridge API
+// Type-safe bridge to Electron's contextBridge API
 // Falls back gracefully when running in a browser (e.g., during testing)
 
 import type { Note, NotePlacement, ChecklistItem, AppSettings, DisplayInfo } from '../types';
@@ -47,6 +47,21 @@ export const notesApi = {
 
   recoverPositions: (): Promise<boolean> =>
     api ? api.notes.recoverPositions() : Promise.resolve(false),
+
+  getTrash: (): Promise<Note[]> =>
+    api ? api.notes.getTrash() : Promise.resolve([]),
+
+  restore: (id: string): Promise<Note | null> =>
+    api ? api.notes.restore(id) : Promise.resolve(null),
+
+  deletePermanently: (id: string): Promise<boolean> =>
+    api ? api.notes.deletePermanently(id) : Promise.resolve(false),
+
+  emptyTrash: (): Promise<boolean> =>
+    api ? api.notes.emptyTrash() : Promise.resolve(false),
+
+  purgeExpired: (): Promise<boolean> =>
+    api ? api.notes.purgeExpired() : Promise.resolve(false),
 };
 
 // â”€â”€â”€ Checklist â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -163,7 +178,7 @@ export interface AuthResult {
 }
 
 export const authApi = {
-  configure: (payload: { connectionString?: string; jwtSecret?: string }): Promise<{ success: boolean }> =>
+  configure: (payload: { connectionString?: string; jwtSecret?: string; googleClientId?: string; googleClientSecret?: string }): Promise<{ success: boolean }> =>
     api ? api.auth.configure(payload) : Promise.resolve({ success: false }),
   signUp: (payload: { email: string; username: string; password: string; displayName?: string }): Promise<AuthResult> =>
     api ? api.auth.signUp(payload) : Promise.reject(new Error('Not in Electron')),
@@ -171,6 +186,14 @@ export const authApi = {
     api ? api.auth.signIn(payload) : Promise.reject(new Error('Not in Electron')),
   verify: (token: string): Promise<{ valid: boolean; payload?: unknown }> =>
     api ? api.auth.verify(token) : Promise.resolve({ valid: false }),
+  requestPasswordReset: (email: string): Promise<{ success: boolean; message: string; demoToken?: string; error?: string }> =>
+    api ? api.auth.requestPasswordReset(email) : Promise.resolve({ success: false, message: '', error: 'Not in Electron' }),
+  resetPassword: (payload: { token: string; newPassword: string }): Promise<{ success: boolean; message?: string; error?: string }> =>
+    api ? api.auth.resetPassword(payload) : Promise.resolve({ success: false, error: 'Not in Electron' }),
+  googleSignIn: (): Promise<AuthResult & { configured?: boolean; instructions?: string }> =>
+    api ? api.auth.googleSignIn() : Promise.resolve({ error: 'Not in Electron' }),
+  deleteAccount: (userId: string): Promise<{ success: boolean; error?: string }> =>
+    api ? api.auth.deleteAccount(userId) : Promise.resolve({ success: false, error: 'Not in Electron' }),
 };
 
 // ─── Cloud sync ───────────────────────────────────────────────────────────────

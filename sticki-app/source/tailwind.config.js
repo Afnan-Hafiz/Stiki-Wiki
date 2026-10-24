@@ -9,7 +9,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Note colors — warm pastels
+        // Sticky Note paper colors
         note: {
           yellow: "#FFF3A3",
           lavender: "#E8D5FF",
@@ -20,77 +20,47 @@ export default {
           white: "#FFFFFF",
           gray: "#F0F0F0",
         },
-        // App theme colors
-        surface: {
-          DEFAULT: "#1C1A2E",
-          1: "#242238",
-          2: "#2D2A45",
-          3: "#363352",
-        },
+        // Bold Yellow & Black Application Palette
         primary: {
-          DEFAULT: "#7C6AF7",
-          light: "#A395FF",
-          dark: "#5A4FC7",
+          DEFAULT: "#FFE500", // Sticky Yellow
+          hover: "#F2D900",
+          light: "#FFF04D",
+          dark: "#D4BE00",
+          contrast: "#000000",
+        },
+        surface: {
+          DEFAULT: "#0A0A0A", // Deep Obsidian Black
+          1: "#121212",       // Panel Black
+          2: "#181818",       // Card Black
+          3: "#222222",       // Elevated
+          border: "#27272A",   // Zinc-800 crisp border
         },
         accent: {
-          DEFAULT: "#F4A261",
-          light: "#F7BC87",
+          DEFAULT: "#FFE500",
+          light: "#FFF04D",
         },
         muted: {
-          DEFAULT: "#8B8AAA",
-          light: "#B0AFCC",
+          DEFAULT: "#71717A",
+          light: "#A1A1AA",
         },
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
         mono: ["JetBrains Mono", "monospace"],
-        display: ["Outfit", "sans-serif"],
+        display: ["Outfit", "Inter", "sans-serif"],
       },
       borderRadius: {
-        note: "12px",
-        card: "16px",
-        xl: "20px",
-        "2xl": "24px",
+        note: "8px",
+        card: "12px",
+        xl: "14px",
+        "2xl": "16px",
       },
       boxShadow: {
-        note: "0 8px 32px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.12)",
-        "note-hover": "0 12px 40px rgba(0,0,0,0.24), 0 4px 12px rgba(0,0,0,0.15)",
-        "note-pinned": "0 16px 48px rgba(124,106,247,0.25), 0 4px 16px rgba(0,0,0,0.2)",
-        glass: "0 8px 32px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.15)",
-        glow: "0 0 20px rgba(124,106,247,0.4)",
-      },
-      animation: {
-        "slide-in": "slideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
-        "fade-in": "fadeIn 0.2s ease-out",
-        "scale-in": "scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
-        "spin-slow": "spin 3s linear infinite",
-        "pulse-soft": "pulseSoft 2s ease-in-out infinite",
-        "float": "float 3s ease-in-out infinite",
-      },
-      keyframes: {
-        slideIn: {
-          "0%": { transform: "translateY(-8px)", opacity: "0" },
-          "100%": { transform: "translateY(0)", opacity: "1" },
-        },
-        fadeIn: {
-          "0%": { opacity: "0" },
-          "100%": { opacity: "1" },
-        },
-        scaleIn: {
-          "0%": { transform: "scale(0.92)", opacity: "0" },
-          "100%": { transform: "scale(1)", opacity: "1" },
-        },
-        pulseSoft: {
-          "0%, 100%": { opacity: "1" },
-          "50%": { opacity: "0.6" },
-        },
-        float: {
-          "0%, 100%": { transform: "translateY(0px)" },
-          "50%": { transform: "translateY(-6px)" },
-        },
-      },
-      backdropBlur: {
-        xs: "2px",
+        note: "0 10px 25px rgba(0,0,0,0.22), 0 2px 6px rgba(0,0,0,0.12)",
+        "note-hover": "0 14px 32px rgba(0,0,0,0.3), 0 4px 10px rgba(0,0,0,0.15)",
+        "note-pinned": "0 0 0 2px #FFE500, 0 12px 32px rgba(0,0,0,0.4)",
+        card: "0 4px 20px rgba(0,0,0,0.6)",
+        subtle: "0 1px 3px rgba(0,0,0,0.3)",
       },
     },
   },

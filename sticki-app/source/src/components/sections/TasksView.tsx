@@ -60,7 +60,7 @@ export function TasksView() {
             onClick={() => setFilter(f)}
             className={clsx(
               'px-3 py-1.5 rounded-lg text-sm font-medium transition-all capitalize',
-              filter === f ? 'bg-primary text-white' : 'btn-ghost'
+              filter === f ? 'bg-[#FFE500] text-black font-bold shadow-sm' : 'btn-ghost'
             )}
           >
             {f === 'overdue' && overdue.length > 0

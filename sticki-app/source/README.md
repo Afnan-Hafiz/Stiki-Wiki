@@ -1,32 +1,19 @@
-# React + TypeScript + Vite
+# Stiki-Wiki Application Source
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+This directory contains the full source code for the **Stiki-Wiki** desktop application.
 
-Currently, two official plugins are available:
+## Structure
+- `electron/`: Electron main process (`main.cjs`) handling frameless desktop windows, IPC, SQLite (sql.js), Google OAuth loopback server, and NeonDB sync.
+- `src/`: React 18 + TypeScript frontend with Vite 6 and Tailwind CSS.
+  - `components/`: UI components including `NoteWindow.tsx` (the realistic physical sticky note window), `NoteCard.tsx`, `AuthView.tsx`, and `MainLayout.tsx`.
+  - `components/sections/`: Navigation sections: `DesktopView`, `AllNotes`, `SharedWithMe`, `SentNotes`, `TasksView`, `RemindersView`, `FriendsView`, `TeamsView`, `ArchivedView`, `TrashView`, and `SettingsView`.
+  - `store/`: Zustand state management (`notesStore.ts` and `authStore.ts`).
+  - `lib/`: Type-safe Electron IPC bridge (`electron.ts`) and NeonDB client helpers (`neon.ts`).
+  - `test/`: Vitest test suites.
+- `neon/`: PostgreSQL migration scripts for NeonDB (`migration.sql`).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Scripts
+- `npm run dev`: Starts Vite and Electron concurrently for development.
+- `npm test`: Runs Vitest unit tests for state, types, and stores.
+- `npm run typecheck`: Runs `tsc --noEmit` on the TypeScript project.
+- `npm run build`: Compiles production web bundle to `dist/`.

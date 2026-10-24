@@ -30,6 +30,10 @@ export interface Note {
   is_private: number;
   is_archived: number;
   is_deleted: number;
+  deleted_at?: string | null;
+  reminder_at?: string | null;
+  tags?: string; // JSON array of tag strings
+  font_family?: 'sans' | 'handwriting' | 'mono';
   drawing_data?: string | null;
   attachments: string; // JSON
   version: number;
@@ -85,8 +89,9 @@ export interface User {
   id: string;
   username: string;
   display_name: string;
-  avatar_url?: string;
+  avatar_url?: string | null;
   email?: string;
+  google_id?: string;
   created_at: string;
 }
 
@@ -145,12 +150,15 @@ export interface NoteShare {
 // ─── Settings ────────────────────────────────────────────────────────────────
 
 export interface AppSettings {
-  theme: 'dark' | 'light';
+  theme: 'dark' | 'light' | 'system';
   global_shortcut: string;
   auto_start: 'true' | 'false';
   incoming_notes: 'all' | 'friends_only' | 'none';
   user_id: string;
   notifications_enabled: 'true' | 'false';
+  default_color?: string;
+  default_font?: 'sans' | 'handwriting' | 'mono';
+  note_rotation?: 'true' | 'false';
 }
 
 // ─── Display ─────────────────────────────────────────────────────────────────
@@ -171,25 +179,44 @@ export type NavSection =
   | 'shared-with-me'
   | 'sent-notes'
   | 'tasks'
+  | 'reminders'
   | 'friends'
   | 'teams'
   | 'archived'
+  | 'trash'
   | 'settings';
 
 // ─── Note colors palette ──────────────────────────────────────────────────────
 
-export const NOTE_COLORS: { label: string; value: NoteColor; textColor: string }[] = [
-  { label: 'Yellow', value: '#FFF3A3', textColor: '#4A4000' },
+export const NOTE_COLORS: { label: string; value: NoteColor; textColor: string; isDark?: boolean }[] = [
+  // Dark mode sticky notes (Charcoal & obsidian tones for dark desktops)
+  { label: 'Charcoal', value: '#18181B', textColor: '#F4F4F5', isDark: true },
+  { label: 'Deep Amber', value: '#242105', textColor: '#FFE500', isDark: true },
+  { label: 'Midnight', value: '#0F172A', textColor: '#93C5FD', isDark: true },
+  { label: 'Deep Forest', value: '#062016', textColor: '#86EFAC', isDark: true },
+  { label: 'Deep Plum', value: '#200D2B', textColor: '#E9D5FF', isDark: true },
+  // Classic daytime sticky notes
+  { label: 'Canary Yellow', value: '#FFF3A3', textColor: '#4A4000' },
   { label: 'Lavender', value: '#E8D5FF', textColor: '#3A1F6E' },
-  { label: 'Blue', value: '#C8E6FF', textColor: '#0D3A6E' },
-  { label: 'Mint', value: '#C8F0E8', textColor: '#0D4A3A' },
-  { label: 'Peach', value: '#FFD8C0', textColor: '#6E2D00' },
-  { label: 'Pink', value: '#FFD0E0', textColor: '#6E0D2A' },
-  { label: 'White', value: '#FFFFFF', textColor: '#1A1A1A' },
-  { label: 'Gray', value: '#F0F0F0', textColor: '#2A2A2A' },
+  { label: 'Sky Blue', value: '#C8E6FF', textColor: '#0D3A6E' },
+  { label: 'Mint Green', value: '#C8F0E8', textColor: '#0D4A3A' },
+  { label: 'Warm Peach', value: '#FFD8C0', textColor: '#6E2D00' },
+  { label: 'Rose Pink', value: '#FFD0E0', textColor: '#6E0D2A' },
+  { label: 'Pure White', value: '#FFFFFF', textColor: '#1A1A1A' },
 ];
 
 export function getNoteTextColor(noteColor: NoteColor): string {
-  const found = NOTE_COLORS.find(c => c.value === noteColor);
-  return found?.textColor ?? '#1A1A1A';
+  if (!noteColor) return '#1A1A1A';
+  const found = NOTE_COLORS.find(c => c.value.toLowerCase() === (noteColor || '').toLowerCase());
+  if (found) return found.textColor;
+
+  // Compute perceptual luminance for custom colors
+  if (typeof noteColor === 'string' && noteColor.startsWith('#') && noteColor.length >= 7) {
+    const r = parseInt(noteColor.slice(1, 3), 16) || 0;
+    const g = parseInt(noteColor.slice(3, 5), 16) || 0;
+    const b = parseInt(noteColor.slice(5, 7), 16) || 0;
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return lum > 0.5 ? '#1A1A1A' : '#F4F4F5';
+  }
+  return '#1A1A1A';
 }
