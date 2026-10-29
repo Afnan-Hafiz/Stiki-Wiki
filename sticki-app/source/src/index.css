@@ -69,6 +69,10 @@
     @apply bg-transparent;
   }
   ::-webkit-scrollbar-thumb {
+    @apply bg-zinc-300 hover:bg-zinc-400 rounded-full;
+  }
+
+  html:not(.light) ::-webkit-scrollbar-thumb {
     @apply bg-zinc-800 hover:bg-zinc-700 rounded-full;
   }
 

@@ -10,10 +10,10 @@ import { useAuthStore } from '../../store/authStore';
 import { useNotesStore } from '../../store/notesStore';
 import { settingsApi, authApi, notesApi } from '../../lib/electron';
 import type { AppSettings, NoteColor } from '../../types';
-import { NOTE_COLORS } from '../../types';
+import { NOTE_COLORS, getNoteTextColor } from '../../types';
 import toast from 'react-hot-toast';
 
-type SettingsTab = 'account' | 'appearance' | 'desktop' | 'sync' | 'privacy' | 'storage';
+type SettingsTab = 'account' | 'appearance' | 'desktop' | 'sync' | 'privacy' | 'storage' | 'about';
 
 export function SettingsView() {
   const { user, isGuest, settings, updateSettings, logout, setUser, setGuestMode } = useAuthStore();
@@ -143,6 +143,7 @@ export function SettingsView() {
     { id: 'sync' as SettingsTab, label: 'Synchronization', icon: Database, desc: 'NeonDB cloud sync' },
     { id: 'privacy' as SettingsTab, label: 'Privacy & Sharing', icon: Shield, desc: 'Permissions & incoming' },
     { id: 'storage' as SettingsTab, label: 'Storage & Trash', icon: HardDrive, desc: 'Local database stats' },
+    { id: 'about' as SettingsTab, label: 'About Application', icon: Sparkles, desc: 'Developer & app info' },
   ];
 
   return (
@@ -384,7 +385,10 @@ export function SettingsView() {
                           ? 'font-mono text-xs'
                           : 'font-sans text-xs'
                       }`}
-                      style={{ backgroundColor: localSettings.default_color || '#FFF3A3', color: '#1A1A1A' }}
+                      style={{
+                        backgroundColor: localSettings.default_color || '#FFF3A3',
+                        color: getNoteTextColor(localSettings.default_color || '#FFF3A3'),
+                      }}
                     >
                       <div className="note-tape" />
                       <p className="font-bold mb-1">Default Sticky Note</p>
@@ -630,19 +634,31 @@ export function SettingsView() {
                   </button>
                 </div>
               </Section>
+            </>
+          )}
 
+          {/* ═════════════════════ TAB 7: ABOUT APPLICATION ═════════════════════ */}
+          {activeTab === 'about' && (
+            <>
               <Section title="About Stiki-Wiki">
-                <div className="text-center py-4 space-y-2">
-                  <div className="text-4xl mb-1 animate-float">📌</div>
-                  <h3 className="font-display font-bold text-lg text-white">Stiki-Wiki Desktop</h3>
-                  <p className="text-xs text-muted">Version 1.0.0 · Electron 34 · React 18 · NeonDB</p>
-                  <p className="text-xs text-muted">Built with ❤️ by Afnan Hafiz</p>
-                  <div className="pt-2 flex justify-center gap-4 text-xs">
+                <div className="text-center py-6 space-y-3">
+                  <div className="w-20 h-20 mx-auto rounded-2xl overflow-hidden shadow-lg border border-white/10">
+                    <img src="../public/app-icon.png" alt="Stiki-Wiki" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                  </div>
+                  <h3 className="font-display font-bold text-xl text-white">Stiki-Wiki Desktop</h3>
+                  <p className="text-sm text-muted leading-relaxed max-w-sm mx-auto">
+                    A beautiful desktop sticky notes app with cloud sync, checklists, drawing canvas, and cross-device collaboration — built for productivity.
+                  </p>
+                  <div className="pt-2 border-t border-white/8 mt-4">
+                    <p className="text-xs text-muted">Built with ❤️ by <span className="text-white font-semibold">Afnan Hafiz</span></p>
+                    <p className="text-[11px] text-muted mt-1">About Developer: Full-stack developer passionate about productivity tools and beautiful user experiences.</p>
+                  </div>
+                  <div className="pt-2 flex justify-center">
                     <a
-                      className="text-primary hover:underline cursor-pointer flex items-center gap-1"
+                      className="btn-ghost gap-1.5 text-xs cursor-pointer"
                       onClick={() => (window as unknown as { sticki?: { shell: { openExternal: (u: string) => void } } })?.sticki?.shell?.openExternal('https://github.com/Afnan-Hafiz/Stiki-Wiki')}
                     >
-                      <ExternalLink className="w-3 h-3" />
+                      <ExternalLink className="w-3.5 h-3.5" />
                       GitHub Repository
                     </a>
                   </div>

@@ -37,8 +37,8 @@ export function TitleBar({ title = 'Stiki.Wiki', subtitle }: TitleBarProps) {
 
   return (
     <div
-      className="flex items-center justify-between h-9 bg-[#0E0E0E] border-b border-[#222222] select-none flex-shrink-0 z-50 text-xs"
-      style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+      className="flex items-center justify-between h-9 select-none flex-shrink-0 z-50 text-xs"
+      style={{ WebkitAppRegion: 'drag', backgroundColor: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-main)' } as React.CSSProperties}
     >
       {/* Left: App Logo & Title */}
       <div
@@ -46,7 +46,7 @@ export function TitleBar({ title = 'Stiki.Wiki', subtitle }: TitleBarProps) {
         style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
       >
         <span className="w-3 h-3 rounded-[3px] bg-[#FFE500] border border-yellow-300 shadow-sm inline-block flex-shrink-0" />
-        <span className="font-bold tracking-tight text-white flex items-center gap-0.5">
+        <span className="font-bold tracking-tight flex items-center gap-0.5" style={{ color: 'var(--text-main)' }}>
           Stiki<span className="text-[#FFE500]">.</span>Wiki
         </span>
         {subtitle && (
@@ -67,7 +67,8 @@ export function TitleBar({ title = 'Stiki.Wiki', subtitle }: TitleBarProps) {
         {/* Minimize Button */}
         <button
           onClick={handleMinimize}
-          className="w-11 h-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors outline-none focus:outline-none border-none"
+          className="w-11 h-full flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-black/10 transition-all outline-none focus:outline-none border-none"
+          style={{ color: 'var(--text-main)' }}
           title="Minimize"
           aria-label="Minimize"
         >
@@ -77,7 +78,8 @@ export function TitleBar({ title = 'Stiki.Wiki', subtitle }: TitleBarProps) {
         {/* Maximize / Restore Button */}
         <button
           onClick={handleMaximize}
-          className="w-11 h-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors outline-none focus:outline-none border-none"
+          className="w-11 h-full flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-black/10 transition-all outline-none focus:outline-none border-none"
+          style={{ color: 'var(--text-main)' }}
           title={isMaximized ? 'Restore' : 'Maximize'}
           aria-label={isMaximized ? 'Restore' : 'Maximize'}
         >
@@ -91,7 +93,8 @@ export function TitleBar({ title = 'Stiki.Wiki', subtitle }: TitleBarProps) {
         {/* Close Button — Windows Red Hover */}
         <button
           onClick={handleClose}
-          className="w-11 h-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-[#E81123] transition-colors outline-none focus:outline-none border-none"
+          className="w-11 h-full flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-[#E81123] hover:text-white transition-all outline-none focus:outline-none border-none"
+          style={{ color: 'var(--text-main)' }}
           title="Close"
           aria-label="Close"
         >

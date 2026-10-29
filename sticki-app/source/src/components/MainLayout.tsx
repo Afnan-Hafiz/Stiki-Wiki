@@ -137,7 +137,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
 
   return (
     <motion.aside
-      className="flex flex-col h-full border-r border-[#222222] bg-[#0E0E0E] flex-shrink-0 select-none overflow-hidden"
+      className="flex flex-col h-full border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] flex-shrink-0 select-none overflow-hidden"
       animate={{ width: collapsed ? 64 : 225 }}
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
     >
@@ -239,7 +239,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
       </nav>
 
       {/* ─── Bottom Footer: Settings & Profile ────────────────────────── */}
-      <div className="p-2 border-t border-[#222222] space-y-1 flex-shrink-0 bg-[#0E0E0E]">
+      <div className="p-2 border-t border-[var(--border-subtle)] space-y-1 flex-shrink-0 bg-[var(--bg-sidebar)]">
         {/* Settings button */}
         <button
           className={clsx(
@@ -342,7 +342,7 @@ function TopBar() {
   };
 
   return (
-    <header className="flex items-center justify-between px-6 py-2.5 border-b border-[#222222] bg-[#111111] flex-shrink-0 gap-4">
+    <header className="flex items-center justify-between px-6 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-header)] flex-shrink-0 gap-4">
       {/* Left: Search input */}
       <div className="flex items-center gap-2 flex-1 max-w-md">
         <div className="relative w-full">
@@ -352,7 +352,7 @@ function TopBar() {
             placeholder="Search notes, tags, checklists... (Ctrl+F)"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#181818] border border-[#27272A] rounded-xl pl-9 pr-3.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-[#FFE500] focus:ring-1 focus:ring-[#FFE500] transition-colors"
+            className="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-xl pl-9 pr-3.5 py-1.5 text-xs text-[var(--text-main)] placeholder:text-zinc-500 outline-none focus:border-[#FFE500] focus:ring-1 focus:ring-[#FFE500] transition-colors"
           />
         </div>
       </div>
@@ -364,7 +364,7 @@ function TopBar() {
           <button
             onClick={() => setShowSortMenu(!showSortMenu)}
             title="Sort Notes"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#27272A] text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/5 transition-all shadow-sm"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-main)] hover:opacity-80 hover:bg-white/5 transition-all shadow-sm"
           >
             <ArrowUpDown className="w-3.5 h-3.5 text-[#FFE500]" />
             <span>Sort</span>
@@ -402,7 +402,7 @@ function TopBar() {
         <button
           onClick={toggleTheme}
           title={`Switch to ${settings?.theme === 'light' ? 'Night (Dark)' : 'Day (Light)'} Mode`}
-          className="w-8 h-8 rounded-xl border border-[#27272A] flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
+          className="w-8 h-8 rounded-xl border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-main)] hover:opacity-80 hover:bg-black/5 transition-colors"
         >
           {settings?.theme === 'light' ? <Moon className="w-4 h-4 text-amber-300" /> : <Sun className="w-4 h-4 text-amber-400" />}
         </button>
@@ -476,7 +476,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
   }, [settings?.theme]);
 
   return (
-    <div className="flex flex-col h-screen bg-[#0A0A0A] text-white overflow-hidden app-background">
+    <div className="flex flex-col h-screen text-[var(--text-main)] overflow-hidden app-background" style={{ backgroundColor: 'var(--bg-page)' }}>
       <TitleBar />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar
@@ -485,7 +485,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
         />
         <div className="flex flex-col flex-1 overflow-hidden min-w-0">
           <TopBar />
-          <main className="flex-1 overflow-auto bg-[#0A0A0A]">
+          <main className="flex-1 overflow-auto" style={{ backgroundColor: 'var(--bg-page)' }}>
             <AnimatePresence mode="wait">
               <motion.div
                 initial={{ opacity: 0, y: 4 }}

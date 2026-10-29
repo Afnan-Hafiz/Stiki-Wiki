@@ -12,6 +12,7 @@ export function DesktopView() {
   const filterColor = useNotesStore((s) => s.filterColor);
   const searchQuery = useNotesStore((s) => s.searchQuery);
   const addNote = useNotesStore((s) => s.addNote);
+  const loadNotes = useNotesStore((s) => s.loadNotes);
 
   const allNotes = Array.isArray(rawNotes)
     ? rawNotes.filter((n) => n && !n.is_deleted && !n.is_archived)
@@ -56,6 +57,7 @@ export function DesktopView() {
       if (note) {
         addNote(note);
         await noteWindowApi.show(note.id);
+        await loadNotes();
         const typeLabel = type === 'checklist' ? 'Checklist' : type === 'drawing' ? 'Sketch note' : 'Sticky note';
         toast.success(`${typeLabel} placed on your desktop!`);
       }
