@@ -27,7 +27,7 @@ Write-Host "Copied installer to: sticki-app\Stiki-Wiki-Setup-1.0.0.exe" -Foregro
 
 # 3. Move all source/dev files into source\
 $itemsToMove = @(
-    "electron", "src", "public", "installer", "dist", "neon",
+    "electron", "src", "public", "installer", "build", "dist", "neon",
     "index.html", "note.html", "package.json", "package-lock.json",
     "vite.config.ts", "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json",
     "tsconfig.tsbuildinfo", "tailwind.config.js", "postcss.config.js",
