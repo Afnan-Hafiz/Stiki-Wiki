@@ -1,14 +1,3 @@
--- ============================================================
--- StickIt — NeonDB Schema Migration (PostgreSQL 18)
--- Project: sticki-app | Region: aws-us-east-1
--- ============================================================
--- Run via Neon SQL Editor or:
---   psql "postgresql://..." -f neon/migration.sql
---
--- NOTE: This schema is already applied to the configured Neon project.
---       Only run this if you are setting up a brand-new Neon project.
--- ============================================================
-
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
